@@ -1,0 +1,10 @@
+/* 앱 전용 */
+.in-app .panel.install { display: none !important; }
+.app-remind { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  margin:12px 0; padding:14px 16px; border-radius:16px; background:var(--card, rgba(127,127,127,.08)); border:1px solid var(--line, rgba(127,127,127,.2)); }
+.app-remind .ar-t { display:flex; flex-direction:column; gap:2px; }
+.app-remind .ar-t span { font-size:.85em; opacity:.75; }
+.app-remind .ar-c { display:flex; gap:8px; align-items:center; }
+.app-remind input[type=time] { font:inherit; padding:8px 10px; border-radius:10px; border:1px solid var(--line, rgba(127,127,127,.3)); background:transparent; color:inherit; }
+.app-remind .ar-b[aria-pressed=true] { background:#4F6BFF; color:#fff; }
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }

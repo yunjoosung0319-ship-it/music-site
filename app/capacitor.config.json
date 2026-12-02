@@ -1,0 +1,11 @@
+{
+  "appId": "com.yoonjoosung.haru",
+  "appName": "하루청음",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#0F131C", "showSpinner": false },
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#4F6BFF" }
+  }
+}
