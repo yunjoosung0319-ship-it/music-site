@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['app/**', 'public/**', '.github/workflows/app-android.yml']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,3 +23,11 @@ jobs:
         with:
           name: haru-debug-apk
           path: app/android/app/build/outputs/apk/debug/*.apk
+      - name: 시험판 다운로드 링크(고정 주소)
+        working-directory: .
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk haru-test.apk
+          gh release delete app-test --yes --cleanup-tag 2>/dev/null || true
+          gh release create app-test haru-test.apk --prerelease --target "${{ github.sha }}" \
+            --title "하루청음 시험판" --notes "안드로이드 시험판(디버그). 폰에서 haru-test.apk를 눌러 설치."
