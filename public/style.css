@@ -3,7 +3,7 @@
 :root{
   --bg:#F3F4F7; --surface:#FFFFFF; --ink:#141A26; --muted:#5D6577; --line:#DADDE6;
   --accent:#2E47C9; --accent-ink:#FFFFFF; --accent-soft:#E4E8FB; --warm:#E8A33D;
-  --good:#1F8A55; --good-soft:#DDF2E7; --bad:#C2413A; --bad-soft:#F8E1DF;
+  --good:#1A7A4B; --good-soft:#DDF2E7; --bad:#C2413A; --bad-soft:#F8E1DF;
   --key-w:#FFFFFF; --key-b:#1B2030; --key-hi:#2E47C9; --paper:#FFFFFF; --paper-ink:#141A26;
   --f-display:"Bricolage Grotesque","IBM Plex Sans KR",system-ui,sans-serif;
   --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
