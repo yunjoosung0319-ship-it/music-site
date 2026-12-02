@@ -1,0 +1,9 @@
+// 윤주성 음악교실 service worker: offline practice. Version replaced at build.
+const V='mc-04ffe46852';const PRE=["/", "/practice/", "/course/", "/daily/", "/review/", "/ear-test/", "/mock-exam/", "/ear-training-plan/", "/rhythm/", "/interval/", "/chord/", "/inversion/", "/scale/", "/functional/", "/keyboard-ear/", "/progression/", "/melody/", "/stats/", "/sight-singing/", "/interval-singing/", "/staff/", "/metronome/", "/tuner/", "/terms/", "/genres/", "/learn/", "/learn/staff/", "/learn/notes/", "/learn/time-signature/", "/learn/intervals/", "/learn/major-scale/", "/learn/minor-scale/", "/learn/triads/", "/learn/seventh-chords/", "/learn/diatonic-chords/", "/learn/cadence/", "/about/", "/privacy/", "/contact/", "/app.js?v=04ffe46852", "/style.css?v=04ffe46852", "/vendor/vexflow-bravura.js", "/icon.svg", "/icon-192.png", "/piano/42.mp3", "/piano/45.mp3", "/piano/48.mp3", "/piano/51.mp3", "/piano/54.mp3", "/piano/57.mp3", "/piano/60.mp3", "/piano/63.mp3", "/piano/66.mp3", "/piano/69.mp3", "/piano/72.mp3", "/piano/75.mp3", "/piano/78.mp3", "/piano/81.mp3", "/piano/84.mp3", "/piano/87.mp3"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(PRE)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('mc-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;
+  if(r.mode==='navigate'){ // network first, cached page offline
+    e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(V).then(c=>c.put(r,cp));return res}).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('/'))));return}
+  e.respondWith(caches.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put(r,cp))}return res})));
+});
