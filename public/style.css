@@ -187,6 +187,17 @@ ol.test-review li.ok .an{color:var(--good)}ol.test-review li.no .an{color:var(--
 .rnum{position:absolute;top:6px;right:10px;font-family:var(--f-mono);font-size:.8rem;color:#5D6577}
 .tap-pad{width:100%;min-height:120px;border-radius:16px;border:2px dashed var(--accent);background:var(--accent-soft);font-size:1.2rem;font-weight:700;user-select:none;-webkit-user-select:none}
 .tap-pad.hit{animation:hit .15s}
+.feedback.cl-fb{color:var(--ink)}.feedback.cl-fb.good::before{color:var(--good)}.feedback.cl-fb.bad::before{color:var(--bad)}
+.cl-opts{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+.cl-paper{min-height:120px;display:flex;align-items:center;justify-content:center}.cl-hidden{color:var(--muted);margin:0}
+.cl-phase{text-align:center;font-size:1.25rem;font-weight:700;margin:10px 0 6px;min-height:1.6em}.cl-phase[data-phase=clap]{color:var(--good)}
+.cl-beat{display:flex;justify-content:center;gap:10px;margin:4px 0}.cl-beat i{font-style:normal;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:var(--muted);font-weight:700}.cl-beat i.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.cl-bar{height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin:8px 0 12px}.cl-bar i{display:block;height:100%;width:0;background:var(--accent)}
+.cl-mic{min-height:84px;border-radius:16px;border:2px dashed var(--line);display:grid;place-items:center;font-size:2.2rem;margin-bottom:10px}.cl-mic.hit{animation:hit .15s;border-color:var(--accent)}
+.cl-tl{position:relative;height:56px;margin:14px 4px 6px;border-bottom:2px solid var(--line)}
+.cl-tl-b{position:absolute;bottom:-6px;width:1px;height:10px;background:var(--muted)}
+.cl-tl-e{position:absolute;bottom:0;width:4px;margin-left:-2px;height:40px;border-radius:2px}.cl-tl-e.ok{background:var(--good)}.cl-tl-e.no{background:var(--bad)}
+.cl-tl-c{position:absolute;bottom:16px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);opacity:.8}
 @keyframes hit{from{background:var(--accent);color:var(--accent-ink)}to{background:var(--accent-soft)}}
 .ex-head{display:flex;align-items:center;gap:10px}
 .ex-head .btn{min-width:48px;font-size:1.3rem;padding:6px}

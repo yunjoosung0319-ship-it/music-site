@@ -134,7 +134,7 @@ function route(){const id=PUB?(window.PAGE||'home'):(location.hash||'#home').sli
 // ---------- keyboard: shortcut help + keep Space/Enter native on focused controls ----------
 const K_EAR=[['Space','듣기 · 다시 듣기'],['1–9','보기 고르기'],['Enter','다음 문제'],['A','다시 듣기'],['D','한 음씩 듣기']];
 const K_LV=[['Space','듣기'],['1–9','보기 고르기'],['Enter','다음 문제']];
-const SHORTCUTS={'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
+const SHORTCUTS={'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,clap:[['Space','시작 · 화면 두드리기 모드에서 치기'],['Enter','다음 문제'],['마이크','박수를 치면 자동 채점']],singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
   kbd:[['Space','듣기'],['Enter','다음 문제'],['Tab → Enter','건반 고르기(포커스한 건반 누르기)']],
   rhythm:[['Space','재생 · 보고 치기에서는 두드리기'],['1–4','보기 고르기']],staff:[['1–7','음 이름 고르기'],['Space','다음 문제']],
   metronome:[['Space','시작 · 정지'],['T','탭 템포'],['↑ ↓','빠르기 1씩']]};
@@ -185,7 +185,7 @@ function installHint(){
   return box}
 
 // ---------- activity log (dashboard) ----------
-const ACT_PAGES=['singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
+const ACT_PAGES=['clap','singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
 const dayKey=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 function actLog(){let a=LS.get('mc_act',null);if(!a){a={};const old=LS.get('er_days',{});for(const[d,n]of Object.entries(old))a[d]={ear:n};LS.set('mc_act',a)}return a}
 function logAct(kind){const a=actLog(),d=dayKey();a[d]=a[d]||{};a[d][kind]=(a[d][kind]||0)+1;LS.set('mc_act',a);
@@ -1300,6 +1300,124 @@ view('rhythm','리듬',main=>{
   return()=>{document.removeEventListener('keydown',onKey);clearTimeout(timer)};
 });
 
+// ===== clap rhythm (22): hear or read a one-bar rhythm, clap it back; the mic finds each clap =====
+const CL_LEN=8;
+const CLV=[{g:1,t:'4분·2분음표',d:'온·2분·4분음표와 4분쉼표',bpm:80},{g:2,t:'8분음표',d:'4분음표를 둘로 쪼개기',bpm:80},{g:3,t:'점4분음표·8분쉼표',d:'길게-짧게, 엇박 시작',bpm:80},
+  {g:4,t:'16분음표',d:'한 박을 넷으로',bpm:66},{g:5,t:'당김음',d:'박 사이에서 치기',bpm:72},{g:6,t:'셋잇단음표',d:'한 박을 셋으로',bpm:66}];
+const CL_SENS={low:.16,mid:.08,high:.035};
+// streaming onset detector: feed time-domain buffers with the audio time of their last sample, get clap times back
+function clapDetector(sr,base=.08){const kF=Math.exp(-1/(.006*sr)),kS=Math.exp(-1/(.05*sr)),kN=Math.exp(-1/(.8*sr)),refr=.07;
+  let fast=0,slow=0,noise=.003,armed=true,last=-1,tLast=null,t0=null;
+  return{reset(){fast=slow=0;armed=true;last=-1;tLast=null;t0=null},
+    feed(buf,tEnd){const N=buf.length;if(t0==null)t0=tEnd;let n=tLast==null?N:Math.min(N,Math.round((tEnd-tLast)*sr));tLast=tEnd;if(n<=0)return[];
+      const out=[];
+      for(let i=N-n;i<N;i++){const a=Math.abs(buf[i]),t=tEnd-(N-1-i)/sr;
+        fast=a>fast?a:fast*kF;slow=slow*kS+a*(1-kS);const thr=Math.max(base,noise*7);
+        if(armed&&t-t0>.15&&fast>thr&&fast>slow*4&&t-last>refr){out.push(t);last=t;armed=false}
+        else if(!armed&&t-last>refr&&fast<Math.max(thr*.6,slow*2.5))armed=true;
+        if(t-last>.25)noise=noise*kN+a*(1-kN)}
+      return out}}}
+// greedy nearest match; a constant device delay (median deviation) is removed before the final match
+function clapGrade(exp,claps,spb){const tol=Math.max(.1,spb*.2);
+  const match=(shift,tl)=>{const used=new Set();return exp.map(e=>{let b=-1,bd=1e9;claps.forEach((c,j)=>{if(used.has(j))return;const d=Math.abs(c-shift-e);if(d<bd){bd=d;b=j}});
+    if(b>=0&&bd<=tl){used.add(b);return{ok:true,dev:claps[b]-shift-e,j:b}}return{ok:false,dev:null,j:-1}})};
+  const pre=match(0,tol*1.6).filter(r=>r.ok).map(r=>r.dev).sort((a,b)=>a-b);
+  let shift=0;if(pre.length&&pre.length>=exp.length/2){shift=pre[Math.floor(pre.length/2)];shift=Math.max(-.12,Math.min(.12,shift))}
+  const res=match(shift,tol),hit=res.filter(r=>r.ok),extra=claps.length-hit.length;
+  const spread=hit.length?Math.round(hit.reduce((s,r)=>s+Math.abs(r.dev),0)/hit.length*1000):null;
+  return{res,extra,shift:Math.round(shift*1000),spread,ok:res.every(r=>r.ok)&&extra===0,tol}}
+async function startClap(onClap,base){audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
+  const det=clapDetector(ctx.sampleRate,base),buf=new Float32Array(an.fftSize);let raf=0,alive=true;
+  const loop=()=>{if(!alive)return;an.getFloatTimeDomainData(buf);det.feed(buf,ctx.currentTime).forEach(onClap);raf=requestAnimationFrame(loop)};loop();
+  mic={stop(){alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());src.disconnect();mic=null}};return mic}
+
+view('clap','박수로 리듬 치기',main=>{
+  const st=Object.assign({lv:1,stars:{},all:false,mode:'listen',input:'mic',sens:'mid'},LS.get('mc_clap',{}));const save=()=>LS.set('mc_clap',st);
+  main.append(pageHead('박수로 리듬 치기','한 마디 리듬을 듣거나 악보로 보고, 박수로 그대로 쳐 보세요. 마이크가 박수 하나하나의 타이밍을 재서 맞았는지 알려 줘요.',['연습문제','#practice']));
+  const drill=el('section',{class:'panel'}),lvBox=el('section',{class:'panel'});main.append(drill,lvBox);
+  let S=null,micOn=false,claps=[],win=null,timer=0,raf=0;
+  const unlocked=n=>st.all||n===1||(st.stars[n-1]||0)>0;
+  const L=()=>CLV[st.lv-1],spb=()=>60/L().bpm;
+  function renderLevels(){lvBox.innerHTML='';
+    lvBox.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},'레벨'),el('span',{class:'note'},`레벨당 ${CL_LEN}문제 · 80% 이상이면 다음 레벨`)));
+    const g=el('div',{class:'lv-grid'});
+    CLV.forEach((lv,i)=>{const n=i+1,s=st.stars[n]||0,open=unlocked(n);
+      g.append(el('button',{class:'lv'+(st.lv===n?' on':''),disabled:!open,'aria-pressed':String(st.lv===n),onclick:()=>{st.lv=n;save();halt();S=null;renderLevels();render()}},
+        el('span',{class:'lv-n'},open?'Lv.'+n:'🔒 '+n),el('b',{},lv.t),el('span',{class:'lv-d'},`${lv.d} · ♩=${lv.bpm}`),el('span',{class:'lv-s','aria-label':`별 ${s}개`},'★'.repeat(s)+'☆'.repeat(3-s))))});
+    lvBox.append(g,el('div',{class:'row'},tog('모든 레벨 열기',st.all,()=>{st.all=!st.all;save();renderLevels()})))}
+  function halt(){clearTimeout(timer);cancelAnimationFrame(raf);win=null;stopAll()}
+  function micOff(){micOn=false;try{stopMic()}catch(e){}}
+  async function micStart(){if(st.input!=='mic'||micOn)return true;
+    try{await startClap(t=>{if(win&&t>=win.from&&t<=win.to){claps.push(t);pulse()}},CL_SENS[st.sens]);micOn=true;return true}
+    catch(e){micOn=false;st.input='tap';save();render();const m=drill.querySelector('.cl-msg');if(m)m.textContent=MIC_MSG+' 지금은 화면 두드리기로 바꿔 둘게요.';return false}}
+  function newSession(){S={n:0,c:0,q:null,log:[]};nextQ()}
+  function nextQ(){halt();S.q={r:genRhythm(L().g),done:false,res:null};render()}
+  // listen: 4 count-in, rhythm bar (soft clicks), 4 count-in, clap bar.  read: 4 count-in, clap bar
+  async function go(){if(!S||!S.q||S.q.done||win)return;await micStart();const b=spb(),q=S.q,listen=st.mode==='listen';
+    const clicks=[],pre=listen?8:0;for(let i=0;i<4;i++)clicks.push({at:i*b,accent:i===0});
+    const ev=[];if(listen){const r=rhythmEvents(q.r,L().bpm);r.ev.forEach(e=>ev.push(e));for(let i=0;i<4;i++)clicks.push({at:(4+i)*b,accent:i===0,vol:.35});for(let i=0;i<4;i++)clicks.push({at:(8+i)*b,accent:i===0})}
+    claps=[];const t0=await playEvents(ev,clicks);const start=t0+(pre+4)*b,tol=Math.max(.1,b*.2);
+    win={start,from:start-tol-.03,to:start+4*b+tol,b};window.__clapWin={start,b,on:onsets(q.r)};q.phase=listen?'listen':'count';render();
+    const tick=()=>{if(!win)return;const now=ctx.currentTime;q.phase=listen&&now<start-4*b?'listen':now<start?'count':'clap';
+      const ph=drill.querySelector('.cl-phase');if(ph){const txt=q.phase==='listen'?'잘 들어 보세요':q.phase==='count'?`준비… ${Math.min(4,Math.floor((now-(start-4*b))/b)+1)}`:'지금 치세요!';if(ph.textContent!==txt)ph.textContent=txt;ph.dataset.phase=q.phase}
+      const beat=(now-start)/b;drill.querySelectorAll('.cl-beat i').forEach((d,i)=>d.classList.toggle('on',q.phase==='clap'&&beat>=i&&beat<i+1));
+      const bar=drill.querySelector('.cl-bar i');if(bar)bar.style.width=q.phase==='clap'?Math.min(100,beat/4*100)+'%':'0%';
+      if(now>win.to+.05){finish();return}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+  function hit(){if(!win||!ctx)return;const t=ctx.currentTime;if(t<win.from||t>win.to)return;claps.push(t);wood(t+.005,.6);pulse()}
+  function pulse(){const p=drill.querySelector('.cl-pad');if(p){p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit')}}
+  function finish(){if(!S||!S.q||S.q.done||!win)return;const q=S.q,w=win;win=null;cancelAnimationFrame(raf);
+    const exp=onsets(q.r).map(x=>w.start+x*w.b);const g=clapGrade(exp,claps,w.b);
+    // map results back to note indexes for the score highlight
+    let k=0;q.hl={};q.r.forEach((n,i)=>{if(!n.rest){q.hl[i]=g.res[k].ok?'#1F8A55':'#C2413A';k++}});
+    q.marks={exp:exp.map((e,i)=>({x:(e-w.start)/(4*w.b),ok:g.res[i].ok})),claps:claps.map(c=>({x:(c-g.shift/1000-w.start)/(4*w.b)}))};
+    q.done=true;q.g=g;S.n++;if(g.ok)S.c++;S.log.push(g.ok);logAct('rhythm');render();
+    if(g.ok&&S.n<CL_LEN)timer=setTimeout(()=>{if(S&&S.q===q)next()},1800)}
+  function next(){clearTimeout(timer);if(!S)return;if(S.n>=CL_LEN){const p=S.c/S.n,stars=p>=1?3:p>=.9?2:p>=.8?1:0;if(stars>(st.stars[st.lv]||0)){st.stars[st.lv]=stars;save()}S.result={p,stars};halt();micOff();renderLevels();render();return}nextQ()}
+  function playAns(){if(S&&S.q){const r=rhythmEvents(S.q.r,L().bpm);playEvents(r.ev,r.clicks)}}
+  function timeline(q){const w=el('div',{class:'cl-tl',role:'img','aria-label':`가로줄 위 세로 눈금이 쳐야 할 때, 점이 실제로 친 때예요. ${q.g.res.filter(r=>r.ok).length}개 맞음`});
+    for(let i=0;i<=4;i++)w.append(el('span',{class:'cl-tl-b',style:`left:${i*25}%`}));
+    q.marks.exp.forEach(m=>w.append(el('span',{class:'cl-tl-e'+(m.ok?' ok':' no'),style:`left:${m.x*100}%`})));
+    q.marks.claps.forEach(m=>{if(m.x>-.08&&m.x<1.08)w.append(el('span',{class:'cl-tl-c',style:`left:${Math.max(0,Math.min(100,m.x*100))}%`}))});return w}
+  function render(){drill.innerHTML='';const lv=L(),n=st.lv;
+    drill.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},`Lv.${n} ${lv.t}`),S&&!S.result?el('span',{class:'note'},`${Math.min(S.n+(S.q&&S.q.done?0:1),CL_LEN)} / ${CL_LEN}`):null));
+    const opts=el('div',{class:'cl-opts'},
+      el('div',{class:'ctl-row'},el('span',{class:'lbl'},'방식'),seg([['listen','듣고 따라 치기'],['read','악보 보고 치기']],st.mode,v=>{st.mode=v;save();if(S&&S.q&&!S.q.done){halt();S.q.phase=null}render()})),
+      el('div',{class:'ctl-row'},el('span',{class:'lbl'},'입력'),seg([['mic','🎤 박수(마이크)'],['tap','👆 화면 두드리기']],st.input,v=>{st.input=v;save();if(v==='tap')micOff();render()})),
+      st.input==='mic'?el('div',{class:'ctl-row'},el('span',{class:'lbl'},'마이크 감도'),seg([['low','낮게(시끄러운 곳)'],['mid','보통'],['high','높게(조용한 곳)']],st.sens,v=>{st.sens=v;save();micOff();render()})):null);
+    if(!S){drill.append(el('p',{class:'note'},`${lv.d}. ▶를 누르면 똑딱 4번(준비) 뒤에 한 마디를 쳐요. '듣고 따라 치기'는 리듬을 먼저 한 번 들려주고 다시 똑딱 4번 뒤에 치면 돼요. 박수 칠 때는 메트로놈 소리가 나지 않으니, 화면의 박 표시를 보며 쳐요.`),opts,
+      el('div',{class:'row'},el('button',{class:'btn primary big',onclick:()=>{newSession();go()}},st.input==='mic'?'🎤 시작(마이크 켜기)':'▶ 시작')),el('p',{class:'note cl-msg'}));return}
+    if(S.result){const{p,stars}=S.result;drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
+      el('p',{},stars?(n<CLV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
+      el('ul',{class:'si-log'},...S.log.map((ok,i)=>el('li',{class:ok?'ok':'no'},`${ok?'✓':'✗'} ${i+1}번`))),
+      el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{newSession();go()}},'다시 하기'),shareBtn(`박수로 리듬 치기 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),
+        stars&&n<CLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession();go()}},'다음 레벨 →'):null));return}
+    const q=S.q,showScore=st.mode==='read'||q.done;
+    drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/CL_LEN*100}%`})));
+    const paper=el('div',{class:'paper big cl-paper'});
+    if(showScore)requestAnimationFrame(()=>drawScore(paper,{clef:'percussion',notes:rNotes(q.r),highlight:q.hl||{},showTime:true,lineH:110}));
+    else paper.append(el('p',{class:'cl-hidden'},'악보는 치고 나면 보여 드려요'));
+    drill.append(paper);
+    if(!q.done){drill.append(el('p',{class:'cl-phase',role:'status','data-phase':q.phase||''},q.phase?'':'▶를 누르면 시작해요'),
+        el('div',{class:'cl-beat','aria-hidden':'true'},el('i',{},'1'),el('i',{},'2'),el('i',{},'3'),el('i',{},'4')),el('div',{class:'cl-bar'},el('i',{})));
+      if(st.input==='tap')drill.append(el('button',{class:'tap-pad cl-pad',onpointerdown:e=>{e.preventDefault();hit()}},'👏 치기 (스페이스바)'));
+      else drill.append(el('div',{class:'cl-pad cl-mic','aria-hidden':'true'},'👏'))}
+    else{const g=q.g,good=g.res.filter(r=>r.ok).length;
+      drill.append(timeline(q),el('div',{class:'feedback cl-fb '+(g.ok?'good':'bad'),role:'status'},
+        g.ok?`정답! ${good}개 모두 맞았어요${g.spread!=null?` · 평균 오차 ${g.spread}ms`:''}`:
+        `${g.res.length}개 중 ${good}개 맞음`+(g.extra>0?` · 남는 박수 ${g.extra}번`:'')+(q.skip?' · 건너뛰었어요. 리듬 들어 보기로 정답을 확인해 보세요':claps.length===0?(st.input==='mic'?' · 박수 소리가 안 들렸어요. 감도를 높이거나 화면 두드리기로 해 보세요':' · 두드린 게 없었어요'):'')),
+        el('p',{class:'note'},`세로 눈금이 쳐야 할 때, 점이 친 때예요. 허용 오차 ±${Math.round(g.tol*1000)}ms${g.shift?`, 기기 지연 ${g.shift}ms 자동 보정`:''}.`))}
+    drill.append(el('div',{class:'row'},
+      !q.done?el('button',{class:'btn primary',disabled:!!win,onclick:go},'▶ 시작'):el('button',{class:'btn primary',onclick:next},S.n>=CL_LEN?'결과 보기':'다음 문제'),
+      el('button',{class:'btn',onclick:playAns,disabled:!!win},'리듬 들어 보기'),
+      !q.done&&!win?el('button',{class:'btn',onclick:()=>{q.g=clapGrade(onsets(q.r).map(x=>x),[],spb());claps=[];q.hl={};q.r.forEach((x,i)=>{if(!x.rest)q.hl[i]='#C2413A'});q.marks={exp:onsets(q.r).map(x=>({x:x/4,ok:false})),claps:[]};q.skip=true;q.done=true;S.n++;S.log.push(false);render()}},'건너뛰기'):null),
+      el('p',{class:'note cl-msg'}),opts)}
+  const onKey=e=>{if(e.code==='Space'&&!e.repeat){if(win&&st.input==='tap'){e.preventDefault();hit()}else if(S&&S.q&&!S.q.done&&!win&&!/^(BUTTON|INPUT|A)$/.test((document.activeElement||{}).tagName||'')){e.preventDefault();go()}}
+    else if(e.key==='Enter'&&S&&S.q&&S.q.done&&!S.result&&!/^(BUTTON|A)$/.test((document.activeElement||{}).tagName||'')){next()}};
+  document.addEventListener('keydown',onKey);renderLevels();render();
+  return()=>{document.removeEventListener('keydown',onKey);halt();micOff()}});
+
 // ===== mock ear exam (practice example, not an official format): 4 sections, 15-minute timer, 2 plays each, graded at the end =====
 const XDIA=[{id:'I',r:0,tri:[0,4,7],t:'I'},{id:'ii',r:2,tri:[0,3,7],t:'ii'},{id:'iii',r:4,tri:[0,3,7],t:'iii'},{id:'IV',r:5,tri:[0,4,7],t:'IV'},
   {id:'V',r:7,tri:[0,4,7],t:'V'},{id:'vi',r:9,tri:[0,3,7],t:'vi'},{id:'vii',r:11,tri:[0,3,6],t:'vii°'}];
@@ -1675,7 +1793,7 @@ view('home','',main=>{
 
 view('practice','연습문제',main=>{
   main.append(pageHead('연습문제','무엇부터 할지 모르겠다면 리듬 1단계와 음정부터 시작해 보세요.',['홈','#home']));
-  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
+  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#clap','rhythm','박수로 리듬 치기','듣고 따라 치면 마이크가 채점'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
   main.append(el('h2',{class:'sec'},'청음 더 하기'));
   main.append(el('div',{class:'cards'},card('#ear-inv','inv','전위','기본형·1·2·3전위 구분'),card('#ear-prg','prog','코드 진행','장·단조·세컨더리·ii–V–I'),card('#ear-mel','melody','멜로디 받아쓰기','계이름으로 받아쓰기'),card('#staff','staff','음표 읽기','오선 위 음 이름 맞히기'),card('#ear-stats','chart','내 기록','청음 정답률과 약점')));
 });
