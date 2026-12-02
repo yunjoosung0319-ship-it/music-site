@@ -141,6 +141,7 @@ th{font-size:.72rem;letter-spacing:.06em;color:var(--muted);font-weight:500}
 .cal-legend span.l1{background:var(--accent-soft)}.cal-legend span.l2{background:color-mix(in srgb,var(--accent) 55%,var(--surface))}.cal-legend span.l3{background:var(--accent)}
 .catbars{display:grid;gap:6px}.catbar{display:grid;grid-template-columns:5.5em 1fr 3em 4em;align-items:center;gap:8px;background:none;border:0;padding:6px 4px;border-radius:8px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .catbar:hover{background:var(--line)}.catbar .bar{height:10px;border-radius:5px}.catbar .cp{font-weight:700;text-align:right}.catbar .cc{font-size:.78rem;color:var(--muted);text-align:right}
+.catbar.rb{grid-template-columns:6.4em minmax(30px,1fr) 2.6em 5.8em;gap:6px}.catbar.rb .cn,.catbar.rb .cc{word-break:keep-all}
 ol.weak{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:w}ol.weak li{counter-increment:w}
 ol.weak button{width:100%;display:grid;grid-template-columns:1.6em 1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer}
 ol.weak button::before{content:counter(w);font-weight:700;color:var(--accent)}ol.weak .wp{font-weight:700;color:var(--good)}ol.weak .wp.low{color:var(--bad)}ol.weak .wn{font-size:.78rem;color:var(--muted)}
