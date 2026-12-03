@@ -190,7 +190,7 @@ const dayKey=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return d.getF
 function actLog(){let a=LS.get('mc_act',null);if(!a){a={};const old=LS.get('er_days',{});for(const[d,n]of Object.entries(old))a[d]={ear:n};LS.set('mc_act',a)}return a}
 // rhythm accuracy across rhythm pages: src = listen | tap | clap; err = mean timing error in ms (tap/clap)
 function rhyLog(src,ok,err){const r=LS.get('mc_rstats',{});const s=r[src]=r[src]||{n:0,c:0,e:0,en:0};s.n++;if(ok)s.c++;if(err!=null){s.e+=err;s.en++}LS.set('mc_rstats',r)}
-function logAct(kind){const a=actLog(),d=dayKey();a[d]=a[d]||{};a[d][kind]=(a[d][kind]||0)+1;LS.set('mc_act',a);
+function logAct(kind,n){const a=actLog(),d=dayKey();a[d]=a[d]||{};a[d][kind]=(a[d][kind]||0)+(n||1);LS.set('mc_act',a);
   if(curView&&ACT_PAGES.includes(curView))LS.set('mc_last',{id:curView,title:(VIEWS[curView]||{}).title||'',at:Date.now()})}
 function dayTotal(a,d){return Object.values(a[d]||{}).reduce((x,y)=>x+y,0)}
 function streakDays(a){let n=0;const d=new Date();if(!dayTotal(a,dayKey(d)))d.setDate(d.getDate()-1);while(dayTotal(a,dayKey(d))>0){n++;d.setDate(d.getDate()-1)}return n}
@@ -1496,7 +1496,7 @@ view('exam','모의 청음 시험',main=>{
   function setA(v,slot){const q=X.qs[X.i];if(q.kind==='prg'){const a=(X.a[X.i]||[null,null,null]).slice();a[slot]=v;X.a[X.i]=a}else X.a[X.i]=v;render()}
   function answered(i){const a=X.a[i];return Array.isArray(a)?a.every(x=>x!=null):a!=null}
   function submit(auto){if(!X||X.done)return;clearInterval(tick);stopAll();const g=xGrade(X.qs,X.a);X.done=Object.assign(g,{auto,used:Math.min(XTIME,Math.round((Date.now()-X.t0)/1000))});
-    const h=hist();h.unshift({at:dayKey(),score:g.score,sec:Object.fromEntries(Object.entries(g.sec).map(([k,v])=>[k,v.got]))});LS.set('mc_exam',h.slice(0,10));logAct('ear');render();window.scrollTo(0,box.offsetTop-70)}
+    const h=hist();h.unshift({at:dayKey(),score:g.score,sec:Object.fromEntries(Object.entries(g.sec).map(([k,v])=>[k,v.got]))});LS.set('mc_exam',h.slice(0,10));logAct('ear',Math.max(1,X.qs.filter((_,i)=>answered(i)).length));render();window.scrollTo(0,box.offsetTop-70)}
   function render(){box.innerHTML='';
     if(!X){const h=hist();box.append(el('div',{class:'test-intro'},
         el('table',{class:'exam-plan'},el('thead',{},el('tr',{},el('th',{},'영역'),el('th',{},'문제'),el('th',{},'배점'),el('th',{},'내용'))),
@@ -1962,6 +1962,10 @@ function dashboard(){
     el('div',{class:'dash-big'},n>=goal?'오늘 목표 달성! 🎉':n?`목표까지 ${goal-n}문제`:'오늘 첫 문제를 풀어 볼까요?'),
     el('div',{class:'dash-sub'},streak?`🔥 ${streak}일 연속 연습 중`:'하루 한 번이라도 풀면 연속 기록이 시작돼요')));
   box.append(head);
+  // what today's count is made of, per practice kind (links back to each)
+  const TK=[['ear','청음','practice'],['rhythm','리듬·박수','rhythm'],['sing','부르기','singint'],['staff','악보 읽기','staff'],['learn','레슨 문제','learn']];
+  const td=a[today]||{};const parts=TK.filter(([k])=>td[k]);
+  if(parts.length)box.append(el('ul',{class:'dash-kinds','aria-label':'오늘 한 연습 종류별 문제 수'},...parts.map(([k,t,v])=>el('li',{},el('a',{href:'#'+v},t+' ',el('b',{},String(td[k])))))));
   // 7-day bars
   const days=[];const d=new Date();d.setDate(d.getDate()-6);for(let i=0;i<7;i++){days.push([new Date(d),dayTotal(a,dayKey(d))]);d.setDate(d.getDate()+1)}
   const mx=Math.max(goal,...days.map(x=>x[1]));const WK='일월화수목금토';
