@@ -1892,6 +1892,14 @@ const ICON={ // simple line icons (24x24)
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function card(href,icon,title,desc){return el('a',{class:'card',href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title),el('span',{class:'card-d'},desc))}
 
+// what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
+const NEWS=[['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 직접 적어 채점'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+  ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
+function newsBand(){const now=Date.now(),seen=LS.get('mc_news_seen','');
+  const items=NEWS.filter(([d])=>now-new Date(d+'T00:00:00+09:00').getTime()<21*864e5&&d>seen).slice(0,3);if(!items.length)return null;
+  const box=el('section',{class:'news','aria-label':'새로 생긴 연습'},el('span',{class:'news-k'},'NEW'),
+    el('ul',{},...items.map(([d,v,t,s])=>el('li',{},el('a',{href:'#'+v},el('b',{},t),el('span',{},s))))),
+    el('button',{class:'news-x','aria-label':'새 소식 닫기',onclick:()=>{LS.set('mc_news_seen',NEWS[0][0]);box.remove()}},'✕'));return box}
 view('home','',main=>{
   main.append(el('section',{class:'hero'},el('div',{class:'hero-in'},
     el('p',{class:'eyebrow'},'무료 음악 연습실 · Yoon Joosung Music Academy'),
@@ -1899,6 +1907,7 @@ view('home','',main=>{
     el('p',{class:'lead'},'청음, 리듬, 시창, 악보 읽기를 매일 조금씩. 회원가입 없이 휴대폰과 아이패드에서 바로 연습하세요.'),
     el('div',{class:'row'},el('a',{class:'btn primary big',href:'#practice'},'연습 시작하기'),el('a',{class:'btn big',href:'#metronome'},'메트로놈'),el('a',{class:'btn big',href:'#test'},'내 청음 레벨 테스트')),
     el('div',{class:'hero-staff',html:'<svg viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><path d="M0 10H600M0 22H600M0 34H600M0 46H600M0 58H600"/></g><g fill="currentColor"><ellipse cx="90" cy="52" rx="7" ry="5" transform="rotate(-20 90 52)"/><ellipse cx="170" cy="40" rx="7" ry="5" transform="rotate(-20 170 40)"/><ellipse cx="250" cy="28" rx="7" ry="5" transform="rotate(-20 250 28)"/><ellipse cx="330" cy="40" rx="7" ry="5" transform="rotate(-20 330 40)"/><ellipse cx="410" cy="16" rx="7" ry="5" transform="rotate(-20 410 16)"/><ellipse cx="490" cy="28" rx="7" ry="5" transform="rotate(-20 490 28)"/></g><g stroke="currentColor" stroke-width="1.6"><path d="M96 50V14M176 38V2M256 26V-10M336 38V2M416 14V-22M496 26V-10"/></g></svg>'}))));
+  const nb=newsBand();if(nb)main.append(nb);
   main.append(dashboard());
   const ih=installHint();if(ih)main.append(ih);
   main.append(el('h2',{class:'sec'},'연습문제'));
