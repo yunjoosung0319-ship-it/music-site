@@ -136,7 +136,7 @@ function route(){const id=PUB?(window.PAGE||'home'):(location.hash||'#home').sli
 // ---------- keyboard: shortcut help + keep Space/Enter native on focused controls ----------
 const K_EAR=[['Space','듣기 · 다시 듣기'],['1–9','보기 고르기'],['Enter','다음 문제'],['A','다시 듣기'],['D','한 음씩 듣기']];
 const K_LV=[['Space','듣기'],['1–9','보기 고르기'],['Enter','다음 문제']];
-const SHORTCUTS={'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,clap:[['Space','시작 · 화면 두드리기 모드에서 치기'],['Enter','다음 문제'],['마이크','박수를 치면 자동 채점']],singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
+const SHORTCUTS={rdict:[['1–9','음표 넣기'],['Backspace','하나 지우기'],['Enter','확인 · 다음 문제'],['Space','듣기']],'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,clap:[['Space','시작 · 화면 두드리기 모드에서 치기'],['Enter','다음 문제'],['마이크','박수를 치면 자동 채점']],singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
   kbd:[['Space','듣기'],['Enter','다음 문제'],['Tab → Enter','건반 고르기(포커스한 건반 누르기)']],
   rhythm:[['Space','재생 · 보고 치기에서는 두드리기'],['1–4','보기 고르기']],staff:[['1–7','음 이름 고르기'],['Space','다음 문제']],
   metronome:[['Space','시작 · 정지'],['T','탭 템포'],['↑ ↓','빠르기 1씩']]};
@@ -187,7 +187,7 @@ function installHint(){
   return box}
 
 // ---------- activity log (dashboard) ----------
-const ACT_PAGES=['clap','singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
+const ACT_PAGES=['clap','rdict','singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
 const dayKey=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 function actLog(){let a=LS.get('mc_act',null);if(!a){a={};const old=LS.get('er_days',{});for(const[d,n]of Object.entries(old))a[d]={ear:n};LS.set('mc_act',a)}return a}
 // rhythm accuracy across rhythm pages: src = listen | tap | clap; err = mean timing error in ms (tap/clap)
@@ -568,7 +568,8 @@ function levelChips(){const out=[];const sum=o=>Object.values((o&&o.stars)||{}).
   const c=LS.get('mc_course',null);if(c){if(c.int)out.push(['단계별 코스 · 음정',c.int.lv||1,sum(c.int),30,'course']);if(c.chd)out.push(['단계별 코스 · 화음',c.chd.lv||1,sum(c.chd),30,'course'])}
   const f=LS.get('mc_func',null);if(f)out.push(['기능 청음',f.lv||1,sum(f),24,'func']);
   const k=LS.get('mc_kbd',null);if(k)out.push(['건반 청음',k.lv||1,sum(k),30,'kbd']);
-  const cl=LS.get('mc_clap',null);if(cl&&cl.stars&&Object.keys(cl.stars).length)out.push(['박수로 리듬 치기',cl.lv||1,sum(cl),18,'clap']);return out}
+  const cl=LS.get('mc_clap',null);if(cl&&cl.stars&&Object.keys(cl.stars).length)out.push(['박수로 리듬 치기',cl.lv||1,sum(cl),18,'clap']);
+  const rd=LS.get('mc_rdict',null);if(rd&&rd.stars&&Object.keys(rd.stars).length)out.push(['리듬 받아쓰기',rd.lv||1,sum(rd),15,'rdict']);return out}
 function renderStats(){const box=$('stats');stats=LS.get('er_stats',{});const keys=Object.keys(stats).filter(k=>stats[k]&&stats[k].n>0);
   const act=actLog();const allDays=Object.keys(act).filter(d=>dayTotal(act,d)>0);const total=allDays.reduce((x,d)=>x+dayTotal(act,d),0);
   let en=0,ec=0;keys.forEach(k=>{en+=stats[k].n;ec+=stats[k].c});
@@ -581,7 +582,7 @@ function renderStats(){const box=$('stats');stats=LS.get('er_stats',{});const ke
     cal+=`<span class="${fut?'fut':n>=40?'l3':n>=15?'l2':n>0?'l1':''}${k===dayKey(today)?' today':''}" title="${k}: ${n}문제" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${n}문제">${d.getDate()}</span>`}
   h+=`<div><div class="note" style="margin-bottom:6px">최근 5주 연습 <span class="cal-legend"><span></span>0 <span class="l1"></span>1+ <span class="l2"></span>15+ <span class="l3"></span>40+</span></div><div class="cal">${cal}</div></div>`;
   const lv=levelChips();if(lv.length){h+=`<div><div class="note" style="margin-bottom:6px">레벨 진행</div><div class="lvchips">`+lv.map(([n,l,s,mx,id])=>`<button class="lvchip" data-go="${id}"><b>${n}</b><span>Lv.${l} · ★${s}/${mx}</span></button>`).join('')+`</div></div>`}
-  const rs=LS.get('mc_rstats',{}),RS=[['listen','리듬 듣고 고르기','rhythm'],['tap','리듬 보고 치기','rhythm'],['clap','박수로 리듬 치기','clap']].filter(([s])=>rs[s]&&rs[s].n>0);
+  const rs=LS.get('mc_rstats',{}),RS=[['listen','리듬 듣고 고르기','rhythm'],['tap','리듬 보고 치기','rhythm'],['clap','박수로 리듬 치기','clap'],['dict','리듬 받아쓰기','rdict']].filter(([s])=>rs[s]&&rs[s].n>0);
   if(RS.length){h+=`<div><div class="note" style="margin-bottom:6px">리듬 정확도 <small>(치는 연습은 평균 타이밍 오차도 표시)</small></div><div class="catbars">`;
     RS.forEach(([s,name,id])=>{const x=rs[s],p=Math.round(x.c/x.n*100);h+=`<button class="catbar rb" data-go="${id}"><span class="cn">${name}</span><span class="bar"><i class="${p<60?'low':''}" style="width:${p}%"></i></span><span class="cp">${p}%</span><span class="cc">${x.n}문제${x.en?` · ±${Math.round(x.e/x.en)}ms`:''}</span></button>`});
     h+=`</div></div>`}
@@ -1185,7 +1186,7 @@ const LORDER=Object.keys(LESSONS).sort((a,b)=>LESSONS[a].n-LESSONS[b].n);
 const LSOON=[];
 // after each lesson: two drills that turn what was read into what is heard/played
 const LPRAC={'learn-staff':[['staff','오선지 악보 읽기','오선 위 음 이름을 빠르게 읽는 연습'],['sing','시창','짧은 악보를 보고 소리 내어 불러 보기']],
- 'learn-notes':[['rhythm','리듬','음표 길이를 듣고 맞는 리듬 고르기'],['metronome','메트로놈','박에 맞춰 음표 길이를 세어 보기']],
+ 'learn-notes':[['rhythm','리듬','음표 길이를 듣고 맞는 리듬 고르기'],['rdict','리듬 받아쓰기','들은 리듬을 음표로 직접 적어 보기']],
  'learn-meter':[['rhythm','리듬','박자표에 맞는 리듬을 듣고 고르기'],['clap','박수로 리듬 치기','4/4 리듬을 손뼉으로 따라 치기']],
  'learn-intervals':[['ear-int','음정 청음','두 음 사이 거리를 귀로 맞히기'],['singint','음정 부르기','들은 음정을 직접 불러 보기']],
  'learn-major':[['ear-scl','스케일 청음','장음계와 다른 음계를 듣고 구별하기'],['func','기능 청음','조성 안에서 몇 번째 음인지 맞히기']],
@@ -1461,6 +1462,79 @@ view('clap','박수로 리듬 치기',main=>{
     else if(e.key==='Enter'&&S&&S.q&&S.q.done&&!S.result&&!/^(BUTTON|A)$/.test((document.activeElement||{}).tagName||'')){next()}};
   document.addEventListener('keydown',onKey);renderLevels();render();
   return()=>{document.removeEventListener('keydown',onKey);halt();micOff()}});
+
+// ===== rhythm dictation (28): hear one bar, write it with note buttons, graded by where each sound starts =====
+const RD_LEN=8;
+const RDV=[{g:1,t:'4분·2분·온음표',d:'4분쉼표 포함',bpm:80},{g:2,t:'8분음표',d:'4분음표를 둘로',bpm:80},{g:3,t:'점4분음표·8분쉼표',d:'길게-짧게, 엇박',bpm:76},
+  {g:4,t:'16분음표',d:'한 박을 넷으로',bpm:66},{g:5,t:'당김음·점8분음표',d:'박 사이 강세',bpm:66}];
+// palette: id, label, note, min level
+const RDP=[['w','온음표 (4박)',{d:'w',dot:0},1],['h','2분음표 (2박)',{d:'h',dot:0},1],['qd','점4분음표 (1박 반)',{d:'q',dot:1},3],['q','♩ 4분음표 (1박)',{d:'q',dot:0},1],
+  ['8d','점8분음표 (¾박)',{d:'8',dot:1},5],['8','♪ 8분음표 (½박)',{d:'8',dot:0},2],['16','16분음표 (¼박)',{d:'16',dot:0},4],
+  ['qr','4분쉼표 (1박)',{d:'q',dot:0,rest:true},1],['8r','8분쉼표 (½박)',{d:'8',dot:0,rest:true},3]];
+const rdBeats=seq=>+seq.reduce((s,n)=>s+beatsOf(n),0).toFixed(3);
+function rdGrade(ans,mine){const a=onsets(ans),m=onsets(mine);const ok=rdBeats(mine)===4&&a.join(',')===m.join(',');
+  // which of the answer's sounds the learner placed right (for the score colours)
+  const hit=a.map(x=>m.includes(x));return{ok,hit,extra:m.filter(x=>!a.includes(x)).length}}
+
+view('rdict','리듬 받아쓰기',main=>{
+  const st=Object.assign({lv:1,stars:{},all:false},LS.get('mc_rdict',{}));const save=()=>LS.set('mc_rdict',st);
+  main.append(pageHead('리듬 받아쓰기','한 마디 리듬을 듣고 음표 버튼으로 직접 적어 보세요. 소리가 시작되는 때가 모두 같으면 정답이에요.',['연습문제','#practice']));
+  const drill=el('section',{class:'panel'}),lvBox=el('section',{class:'panel'});main.append(drill,lvBox);
+  let S=null,timer=0;
+  const unlocked=n=>st.all||n===1||(st.stars[n-1]||0)>0;
+  const L=()=>RDV[st.lv-1];
+  const pal=()=>RDP.filter(p=>p[3]<=L().g);
+  function renderLevels(){lvBox.innerHTML='';
+    lvBox.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},'레벨'),el('span',{class:'note'},`레벨당 ${RD_LEN}문제 · 80% 이상이면 다음 레벨`)));
+    const g=el('div',{class:'lv-grid'});
+    RDV.forEach((lv,i)=>{const n=i+1,s=st.stars[n]||0,open=unlocked(n);
+      g.append(el('button',{class:'lv'+(st.lv===n?' on':''),disabled:!open,'aria-pressed':String(st.lv===n),onclick:()=>{st.lv=n;save();stopAll();S=null;renderLevels();render()}},
+        el('span',{class:'lv-n'},open?'Lv.'+n:'🔒 '+n),el('b',{},lv.t),el('span',{class:'lv-d'},`${lv.d} · ♩=${lv.bpm}`),el('span',{class:'lv-s','aria-label':`별 ${s}개`},'★'.repeat(s)+'☆'.repeat(3-s))))});
+    lvBox.append(g,el('div',{class:'row'},tog('모든 레벨 열기',st.all,()=>{st.all=!st.all;save();renderLevels()})))}
+  function newSession(){S={n:0,c:0,log:[],q:null};nextQ()}
+  function nextQ(){clearTimeout(timer);stopAll();S.q={r:genRhythm(L().g),mine:[],done:false,plays:0};render();play()}
+  function play(){if(!S||!S.q)return;const r=rhythmEvents(S.q.r,L().bpm);S.q.plays++;playEvents(r.ev,r.clicks)}
+  function playMine(){if(!S||!S.q||!S.q.mine.length)return;const r=rhythmEvents(S.q.mine,L().bpm);playEvents(r.ev,r.clicks)}
+  function add(p){const q=S&&S.q;if(!q||q.done)return;const n={...p[2]};if(rdBeats(q.mine)+beatsOf(n)>4.0001)return;q.mine.push(n);render()}
+  function undo(){const q=S&&S.q;if(!q||q.done||!q.mine.length)return;q.mine.pop();render()}
+  function check(){const q=S&&S.q;if(!q||q.done||rdBeats(q.mine)!==4)return;q.g=rdGrade(q.r,q.mine);q.done=true;S.n++;if(q.g.ok)S.c++;S.log.push(q.g.ok);
+    logAct('rhythm');rhyLog('dict',q.g.ok,null);render();const fb=drill.querySelector('.rd-fb');if(fb)fb.focus()}
+  function giveUp(){const q=S&&S.q;if(!q||q.done)return;q.g={ok:false,hit:onsets(q.r).map(()=>false),extra:0};q.skip=true;q.done=true;S.n++;S.log.push(false);render()}
+  function next(){clearTimeout(timer);if(!S)return;if(S.n>=RD_LEN){const p=S.c/S.n,stars=p>=1?3:p>=.9?2:p>=.8?1:0;if(stars>(st.stars[st.lv]||0)){st.stars[st.lv]=stars;save()}S.result={p,stars};stopAll();renderLevels();render();return}nextQ()}
+  function paper(notes,hl,label){const p=el('div',{class:'paper big rd-paper',role:'img','aria-label':label});
+    requestAnimationFrame(()=>drawScore(p,{clef:'percussion',notes:rNotes(notes),highlight:hl||{},showTime:true,lineH:110}));return p}
+  function render(){drill.innerHTML='';const lv=L(),n=st.lv;
+    drill.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},`Lv.${n} ${lv.t}`),S&&!S.result?el('span',{class:'note'},`${Math.min(S.n+(S.q&&S.q.done?0:1),RD_LEN)} / ${RD_LEN}`):null));
+    if(!S){drill.append(el('p',{class:'note'},`${lv.d}. ▶를 누르면 똑딱 4번 뒤에 한 마디 리듬이 나와요. 몇 번이든 다시 들을 수 있어요. 들리는 대로 음표 버튼을 눌러 4박을 채운 뒤 확인을 누르세요.`),
+      el('div',{class:'row'},el('button',{class:'btn primary big',onclick:newSession},'▶ 시작')));return}
+    if(S.result){const{p,stars}=S.result;drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
+      el('p',{},stars?(n<RDV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
+      el('ul',{class:'si-log'},...S.log.map((ok,i)=>el('li',{class:ok?'ok':'no'},`${ok?'✓':'✗'} ${i+1}번`))),
+      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`리듬 받아쓰기 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),
+        stars&&n<RDV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
+    const q=S.q,used=rdBeats(q.mine),left=+(4-used).toFixed(3);
+    drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/RD_LEN*100}%`})));
+    if(!q.done){
+      drill.append(el('div',{class:'row'},el('button',{class:'btn primary',onclick:play},q.plays?'▶ 다시 듣기':'▶ 듣기'),el('span',{class:'note'},q.plays?`${q.plays}번 들었어요`:'')));
+      drill.append(q.mine.length?paper(q.mine,null,`내가 적은 리듬, ${used}박`):el('div',{class:'paper big rd-paper rd-empty'},el('p',{},'여기에 적은 음표가 나타나요')));
+      drill.append(el('p',{class:'rd-count',role:'status'},used===4?'4박을 다 채웠어요. 확인을 눌러 보세요.':`${used}박 / 4박 · ${left}박 남음`));
+      const pg=el('div',{class:'rd-pal',role:'group','aria-label':'음표 고르기'});
+      pal().forEach((p,i)=>{const b=beatsOf(p[2]);pg.append(el('button',{class:'btn rd-key'+(p[2].rest?' rest':''),disabled:b>left+.0001,onclick:()=>add(p)},el('small',{},String(i+1)),p[1]))});
+      drill.append(pg,el('div',{class:'row'},el('button',{class:'btn',disabled:!q.mine.length,onclick:undo},'⌫ 하나 지우기'),el('button',{class:'btn',disabled:!q.mine.length,onclick:()=>{q.mine=[];render()}},'모두 지우기'),
+        el('button',{class:'btn',disabled:!q.mine.length,onclick:playMine},'내 답 들어 보기'),el('button',{class:'btn primary',disabled:used!==4,onclick:check},'확인'),el('button',{class:'btn',onclick:giveUp},'모르겠어요')))}
+    else{const g=q.g;let k=0;const hl={};q.r.forEach((x,i)=>{if(!x.rest){hl[i]=g.hit[k]?'#1F8A55':'#C2413A';k++}});
+      drill.append(el('div',{class:'feedback rd-fb '+(g.ok?'good':'bad'),role:'status',tabindex:'-1'},g.ok?'정답! 소리가 시작되는 때가 모두 맞았어요.':q.skip?'정답을 보고 다시 들어 보세요.':`아쉬워요. 정답의 소리 ${g.hit.length}개 중 ${g.hit.filter(Boolean).length}개를 맞게 적었어요${g.extra?`, 정답에 없는 소리 ${g.extra}개`:''}.`));
+      drill.append(el('h3',{class:'rd-h'},'정답'),paper(q.r,hl,'정답 리듬 악보. 초록은 맞게 적은 소리, 빨강은 놓친 소리'));
+      if(!q.skip&&!g.ok)drill.append(el('h3',{class:'rd-h'},'내 답'),paper(q.mine,null,'내가 적은 리듬 악보'));
+      drill.append(el('div',{class:'row'},el('button',{class:'btn primary',onclick:next},S.n>=RD_LEN?'결과 보기':'다음 문제'),el('button',{class:'btn',onclick:play},'정답 듣기'),
+        !q.skip&&!g.ok?el('button',{class:'btn',onclick:playMine},'내 답 듣기'):null))}}
+  const onKey=e=>{if(!S||!S.q||S.result)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select'))return;const q=S.q;
+    if(!q.done&&/^[1-9]$/.test(e.key)){const p=pal()[+e.key-1];if(p){e.preventDefault();add(p)}}
+    else if(!q.done&&e.key==='Backspace'){e.preventDefault();undo()}
+    else if(e.key==='Enter'&&!(t.closest&&t.closest('button,a'))){e.preventDefault();q.done?next():check()}
+    else if(e.code==='Space'&&!(t.closest&&t.closest('button,a'))){e.preventDefault();play()}};
+  document.addEventListener('keydown',onKey);renderLevels();render();
+  return()=>{document.removeEventListener('keydown',onKey);clearTimeout(timer);stopAll()}});
 
 // ===== mock ear exam (practice example, not an official format): 4 sections, 15-minute timer, 2 plays each, graded at the end =====
 const XDIA=[{id:'I',r:0,tri:[0,4,7],t:'I'},{id:'ii',r:2,tri:[0,3,7],t:'ii'},{id:'iii',r:4,tri:[0,3,7],t:'iii'},{id:'IV',r:5,tri:[0,4,7],t:'IV'},
@@ -1837,7 +1911,7 @@ view('home','',main=>{
 
 view('practice','연습문제',main=>{
   main.append(pageHead('연습문제','무엇부터 할지 모르겠다면 리듬 1단계와 음정부터 시작해 보세요.',['홈','#home']));
-  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#clap','rhythm','박수로 리듬 치기','듣고 따라 치면 마이크가 채점'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
+  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#clap','rhythm','박수로 리듬 치기','듣고 따라 치면 마이크가 채점'),card('#rdict','rhythm','리듬 받아쓰기','듣고 음표로 직접 적기'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
   main.append(el('h2',{class:'sec'},'청음 더 하기'));
   main.append(el('div',{class:'cards'},card('#ear-inv','inv','전위','기본형·1·2·3전위 구분'),card('#ear-prg','prog','코드 진행','장·단조·세컨더리·ii–V–I'),card('#ear-mel','melody','멜로디 받아쓰기','계이름으로 받아쓰기'),card('#staff','staff','음표 읽기','오선 위 음 이름 맞히기'),card('#ear-stats','chart','내 기록','청음 정답률과 약점')));
 });
