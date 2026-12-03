@@ -1920,7 +1920,12 @@ function recommend(){const out=[];const add=(id,title,why)=>{if(VIEWS[id]&&!out.
   if(days.length&&!(LS.get('mc_daily',{hist:{}}).hist||{})[dayKey()])add('daily','오늘의 청음 5문제','1분, 오늘 모두가 푸는 같은 문제');
   if(test&&ago(test.at)>=7)add('test','청음 실력 테스트 다시 보기',`지난 점수 ${test.last}점 · ${ago(test.at)}일 전`);
   if(test&&test.best>=60&&!LS.get('mc_exam',[]).length)add('exam','모의 청음 시험','20문제 15분, 시험처럼 점검해 보기');
-  if(days.length&&ago(lastKind('rhythm'))>=5)add('rhythm','리듬 연습',lastKind('rhythm')?`${ago(lastKind('rhythm'))}일 동안 안 했어요`:'아직 안 해 봤어요. 귀만큼 박자도 중요해요');
+  {const rs=LS.get('mc_rstats',{}),acc=s=>rs[s]&&rs[s].n>=5?rs[s].c/rs[s].n:null,cl=LS.get('mc_clap',null);
+    const weakR=['listen','tap','clap'].map(s=>[s,acc(s)]).filter(([,p])=>p!=null&&p<.7).sort((x,y)=>x[1]-y[1])[0];
+    if(weakR){add(weakR[0]==='clap'?'clap':'rhythm',`리듬 약점 잡기 · ${weakR[0]==='listen'?'듣고 고르기':weakR[0]==='tap'?'보고 치기':'박수로 치기'}`,`정답률 ${Math.round(weakR[1]*100)}%. 한 단계 낮춰 정확하게 쳐 보세요`);
+      if(!lessonDone('learn-counting'))add('learn-counting','이론 레슨 · 12. 리듬 세기','1 앤 2 앤으로 소리 내어 세면 박이 안 흔들려요')}
+    else if(days.length&&ago(lastKind('rhythm'))>=5){if(lastKind('rhythm')&&!cl)add('clap','박수로 리듬 치기','들은 리듬을 손뼉으로 치면 마이크가 박마다 채점해요');
+      else add('rhythm','리듬 연습',lastKind('rhythm')?`${ago(lastKind('rhythm'))}일 동안 안 했어요`:'아직 안 해 봤어요. 귀만큼 박자도 중요해요')}}
   if(typeof LORDER!=='undefined'){const nx=LORDER.find(k=>!lessonDone(k));if(nx)add(nx,'이론 레슨 · '+LESSONS[nx].h1,'5분 읽기와 확인 문제 3개')}
   if(!co)add('course','단계별 코스','쉬운 음정부터 한 단계씩, 별 모으기');
   add('ear-chd','화음 청음','메이저·마이너부터 7화음까지');add('func','기능 청음','조성 안에서 음 찾기, 멜로디 받아쓰기의 바탕');
@@ -1962,12 +1967,12 @@ const PLAN=[
   [['test','청음 실력 테스트','3분, 지금 점수 기록해 두기'],['learn-intervals','이론 레슨 4. 음정 세는 법','5분 읽기']],
   [['course','단계별 코스: 음정 Lv.1~2','넓은 음정부터'],['rhythm','리듬 1단계','듣고 고르기']],
   [['course','단계별 코스: 화음 Lv.1~2','메이저와 마이너'],['sing','시창 Lv.1','2문제 불러 보기']],
-  [['ear-int','음정 청음','상행 3도·4도·5도만 골라서'],['rhythm','리듬 2단계','8분음표 섞기']],
+  [['ear-int','음정 청음','상행 3도·4도·5도만 골라서'],['rhythm','리듬 2단계','8분음표 섞기'],['learn-counting','이론 레슨 12. 리듬 세기','5분 읽기, 1 앤 2 앤']],
   [['func','기능 청음 Lv.1','도·미·솔부터'],['kbd','건반 청음 Lv.1~2','들은 음 건반으로 누르기']]]},
  {w:'2주: 3화음과 음계',d:'3화음 4종, 장·단음계, 짧은 멜로디',days:[
   [['learn-triads','이론 레슨 7. 3화음','5분 읽기'],['course','단계별 코스: 음정 Lv.3~4','장3도·단3도, 2도와 3도']],
-  [['ear-chd','화음 청음','3화음 4종(메이저·마이너·디미니시·오그먼트)'],['rhythm','리듬 3~4단계','점4분음표·16분음표']],
-  [['learn-minor','이론 레슨 6. 단음계 세 가지','5분 읽기'],['ear-scl','음계 청음','장음계·자연단음계·화성단음계']],
+  [['ear-chd','화음 청음','3화음 4종(메이저·마이너·디미니시·오그먼트)'],['clap','박수로 리듬 치기 Lv.1~3','들은 리듬을 손뼉으로 따라 치기']],
+  [['learn-keysig','이론 레슨 11. 조표 읽기','5분 읽기'],['ear-scl','음계 청음','장음계·자연단음계·화성단음계']],
   [['ear-mel','멜로디 받아쓰기','3음, 계이름 버튼으로'],['sing','시창 Lv.2','2문제']],
   [['kbd','건반 청음 Lv.5~6','멜로디 3~4음'],['course','단계별 코스: 화음 Lv.3~4','3화음 4종·서스 화음']]]},
  {w:'3주: 7화음과 코드 진행',d:'7화음 4종, 장조 진행 받아쓰기, 전위',days:[
@@ -1978,7 +1983,7 @@ const PLAN=[
   [['ear-prg','코드 진행 청음','장조 7화음'],['func','기능 청음 Lv.3','장음계 7음']]]},
  {w:'4주: 실전처럼',d:'하행·화성 음정, 단조와 세컨더리 도미넌트, 시간 재고 풀기',days:[
   [['course','단계별 코스: 음정 Lv.9~10','하행·동시에 울리는 음정'],['rhythm','리듬 8~9단계','박을 넘는 당김음·셔플']],
-  [['ear-prg','코드 진행 청음','단조, 그다음 세컨더리 도미넌트'],['learn-diatonic','이론 레슨 9. 다이아토닉 코드','복습']],
+  [['ear-prg','코드 진행 청음','단조, 그다음 세컨더리 도미넌트'],['learn-progressions','이론 레슨 13. 코드 진행 외우기','숫자로 외우고 다른 키로 옮기기']],
   [['kbd','건반 청음 Lv.11','멜로디+리듬 받아쓰기'],['sing','시창 Lv.4','2문제']],
   [['exam','모의 청음 시험','15분, 시간 재고 한 번에']],
   [['ear-stats','내 청음 기록','약한 항목 TOP5 다시'],['test','청음 실력 테스트 다시 보기','첫날 점수와 비교']]]}];
