@@ -299,6 +299,11 @@ figure.ex figcaption{font-size:.92em;color:var(--muted);margin:6px 0 8px}
 .quiz-q{font-weight:600;margin:0 0 10px}
 .quiz-opts{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 .lesson-nav{justify-content:space-between;margin-top:12px}
+.lesson-next{margin-top:14px}.lesson-next h2{margin:0 0 4px;font-size:1.15em}.lesson-next>p,.ln-share span{margin:0 0 10px;color:var(--muted)}.ln-share span{margin:0}
+.ln-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.ln-card{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
+.ln-card:hover{border-color:var(--accent)}.ln-card small{color:var(--muted);line-height:1.45}
+.ln-share{margin-top:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .pkbd-scroll{margin:12px 0 6px}
 .pkbd{position:relative;height:150px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .pk{position:absolute;top:0;padding:0;border:1px solid var(--line);cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
