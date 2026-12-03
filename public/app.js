@@ -1401,12 +1401,23 @@ view('clap','박수로 리듬 치기',main=>{
   function finish(){if(!S||!S.q||S.q.done||!win)return;const q=S.q,w=win;win=null;cancelAnimationFrame(raf);
     const exp=onsets(q.r).map(x=>w.start+x*w.b);const g=clapGrade(exp,claps,w.b);
     // map results back to note indexes for the score highlight
-    let k=0;q.hl={};q.r.forEach((n,i)=>{if(!n.rest){q.hl[i]=g.res[k].ok?'#1F8A55':'#C2413A';k++}});
+    let k=0;q.hl={};q.r.forEach((n,i)=>{if(!n.rest){const r=g.res[k];q.hl[i]=!r.ok?'#C2413A':Math.abs(r.dev)>CL_EXACT?'#9A6510':'#1F8A55';k++}});
     q.marks={exp:exp.map((e,i)=>({x:(e-w.start)/(4*w.b),ok:g.res[i].ok})),claps:claps.map(c=>({x:(c-g.shift/1000-w.start)/(4*w.b)}))};
     q.done=true;q.g=g;S.n++;if(g.ok)S.c++;S.log.push(g.ok);logAct('rhythm');rhyLog('clap',g.ok,g.spread);render();
     if(g.ok&&S.n<CL_LEN)timer=setTimeout(()=>{if(S&&S.q===q)next()},1800)}
   function next(){clearTimeout(timer);if(!S)return;if(S.n>=CL_LEN){const p=S.c/S.n,stars=p>=1?3:p>=.9?2:p>=.8?1:0;if(stars>(st.stars[st.lv]||0)){st.stars[st.lv]=stars;save()}S.result={p,stars};halt();micOff();renderLevels();render();return}nextQ()}
   function playAns(){if(S&&S.q){const r=rhythmEvents(S.q.r,L().bpm);playEvents(r.ev,r.clicks)}}
+  // replay with the missed notes high and loud, the rest soft, so the ear finds exactly where it went wrong
+  function playMissed(){if(!S||!S.q||!S.q.g)return;const g=S.q.g,r=rhythmEvents(S.q.r,L().bpm);
+    r.ev.forEach((e,i)=>{const miss=g.res[i]&&!g.res[i].ok;e.notes=[miss?79:67];e.vel=miss?1:.3});playEvents(r.ev,r.clicks)}
+  // per note: on time / early / late (after device delay is removed) / missed
+  const CL_EXACT=.04;
+  function noteList(g){return el('ol',{class:'cl-notes','aria-label':'음표별 결과'},...g.res.map((r,i)=>{const ms=r.ok?Math.round(r.dev*1000):0;
+    const [cls,txt]=!r.ok?['no','놓침']:Math.abs(r.dev)<=CL_EXACT?['ok','딱 맞음']:r.dev<0?['early',`${-ms}ms 빠름`]:['late',`${ms}ms 느림`];
+    return el('li',{class:cls},el('b',{},String(i+1)),txt)}))}
+  function tendency(g){const hit=g.res.filter(r=>r.ok),e=hit.filter(r=>r.dev<-CL_EXACT).length,l=hit.filter(r=>r.dev>CL_EXACT).length;
+    if(e>=2&&e>=l*2)return'박보다 조금 먼저 치는 편이에요. 박 사이를 끝까지 기다렸다가 쳐 보세요.';
+    if(l>=2&&l>=e*2)return'박보다 조금 늦게 치는 편이에요. 박을 속으로 세며 미리 준비해 보세요.';return''}
   function timeline(q){const w=el('div',{class:'cl-tl',role:'img','aria-label':`가로줄 위 세로 눈금이 쳐야 할 때, 점이 실제로 친 때예요. ${q.g.res.filter(r=>r.ok).length}개 맞음`});
     for(let i=0;i<=4;i++)w.append(el('span',{class:'cl-tl-b',style:`left:${i*25}%`}));
     q.marks.exp.forEach(m=>w.append(el('span',{class:'cl-tl-e'+(m.ok?' ok':' no'),style:`left:${m.x*100}%`})));
@@ -1435,13 +1446,15 @@ view('clap','박수로 리듬 치기',main=>{
       if(st.input==='tap')drill.append(el('button',{class:'tap-pad cl-pad',onpointerdown:e=>{e.preventDefault();hit()}},'👏 치기 (스페이스바)'));
       else drill.append(el('div',{class:'cl-pad cl-mic','aria-hidden':'true'},'👏'))}
     else{const g=q.g,good=g.res.filter(r=>r.ok).length;
-      drill.append(timeline(q),el('div',{class:'feedback cl-fb '+(g.ok?'good':'bad'),role:'status'},
+      const miss=g.res.filter(r=>!r.ok).length,tip=q.skip?'':tendency(g);
+      drill.append(...[timeline(q),q.skip?null:noteList(g),tip?el('p',{class:'note cl-tip'},tip):null].filter(Boolean),el('div',{class:'feedback cl-fb '+(g.ok?'good':'bad'),role:'status'},
         g.ok?`정답! ${good}개 모두 맞았어요${g.spread!=null?` · 평균 오차 ${g.spread}ms`:''}`:
         `${g.res.length}개 중 ${good}개 맞음`+(g.extra>0?` · 남는 박수 ${g.extra}번`:'')+(q.skip?' · 건너뛰었어요. 리듬 들어 보기로 정답을 확인해 보세요':claps.length===0?(st.input==='mic'?' · 박수 소리가 안 들렸어요. 감도를 높이거나 화면 두드리기로 해 보세요':' · 두드린 게 없었어요'):'')),
         el('p',{class:'note'},`세로 눈금이 쳐야 할 때, 점이 친 때예요. 허용 오차 ±${Math.round(g.tol*1000)}ms${g.shift?`, 기기 지연 ${g.shift}ms 자동 보정`:''}.`))}
     drill.append(el('div',{class:'row'},
       !q.done?el('button',{class:'btn primary',disabled:!!win,onclick:go},'▶ 시작'):el('button',{class:'btn primary',onclick:next},S.n>=CL_LEN?'결과 보기':'다음 문제'),
       el('button',{class:'btn',onclick:playAns,disabled:!!win},'리듬 들어 보기'),
+      q.done&&!q.skip&&q.g&&q.g.res.some(r=>!r.ok)&&q.g.res.some(r=>r.ok)?el('button',{class:'btn',onclick:playMissed,title:'높고 크게 나는 소리가 놓친 박이에요'},'놓친 박 들어 보기'):null,
       !q.done&&!win?el('button',{class:'btn',onclick:()=>{q.g=clapGrade(onsets(q.r).map(x=>x),[],spb());claps=[];q.hl={};q.r.forEach((x,i)=>{if(!x.rest)q.hl[i]='#C2413A'});q.marks={exp:onsets(q.r).map(x=>({x:x/4,ok:false})),claps:[]};q.skip=true;q.done=true;S.n++;S.log.push(false);render()}},'건너뛰기'):null),
       el('p',{class:'note cl-msg'}),opts)}
   const onKey=e=>{if(e.code==='Space'&&!e.repeat){if(win&&st.input==='tap'){e.preventDefault();hit()}else if(S&&S.q&&!S.q.done&&!win&&!/^(BUTTON|INPUT|A)$/.test((document.activeElement||{}).tagName||'')){e.preventDefault();go()}}
