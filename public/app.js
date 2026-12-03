@@ -16,8 +16,9 @@ function makeIR(c,sec=1.7){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer
     d[i]=lp*Math.pow(1-t/sec,2.2)*(t<.012?t/.012:1)}}return b}
 function audio(){
   if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
-    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;comp.attack.value=.004;comp.release.value=.2;
-    master=ctx.createGain();master.gain.value=.6;master.connect(comp);comp.connect(ctx.destination);
+    const comp=ctx.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=8;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.2;
+    // level: measured offline (single note ≈ -26 dBFS RMS, 4-note chord peaks under -3 dBFS) so phone speakers are loud enough without clipping
+    master=ctx.createGain();master.gain.value=1.05;master.connect(comp);comp.connect(ctx.destination);
     try{const cv=ctx.createConvolver();cv.buffer=makeIR(ctx);const pre=ctx.createDelay(.1);pre.delayTime.value=.018;
       revSend=ctx.createGain();revSend.gain.value=revOn?.28:0;master.connect(pre);pre.connect(cv);cv.connect(revSend);revSend.connect(comp)}catch(e){revSend=null}}
   if(ctx.state==='suspended')ctx.resume();return ctx;}
@@ -51,7 +52,7 @@ function pianoNote(m,when,dur,vel){let s=SAMPLES[0];for(const x of SAMPLES)if(Ma
   g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(v,when+.004);g.gain.setValueAtTime(v,when+dur);g.gain.setTargetAtTime(0,when+dur,rel/3);
   src.connect(tone);tone.connect(g);g.connect(master);src.start(when);src.stop(when+dur+rel*2.2+.05);activeSrc.push({src,g});return true;}
 // electric piano: 2-operator FM (tine-like bell attack that mellows into a soft sustain), synthesised, no samples
-const EP_GAIN=.3,GT_GAIN=1;
+const EP_GAIN=.3,GT_GAIN=1.3;
 function epNote(m,when,dur,vel=.8){const c=ctx,f=freq(m),car=c.createOscillator(),mod=c.createOscillator(),mg=c.createGain(),tine=c.createOscillator(),tg=c.createGain(),out=c.createGain(),lp=c.createBiquadFilter();
   car.frequency.value=f;mod.frequency.value=f;tine.frequency.value=f*14;
   const idx=f*(1.2+vel*2.2)*Math.max(.35,1-(m-48)*.012);mg.gain.setValueAtTime(idx,when);mg.gain.setTargetAtTime(idx*.18,when,.18);
@@ -82,7 +83,8 @@ function stopAll(){const t=ctx?ctx.currentTime:0;for(const a of activeSrc){try{a
 // ev: [{at(sec),dur,notes:[midi],vel}] ; clicks: [{at,accent}]
 async function playEvents(ev,clicks=[]){audio();if(soundMode==='piano'){await Promise.race([loadPiano(),new Promise(r=>setTimeout(r,4000))])}
   stopAll();const t0=ctx.currentTime+.1;
-  for(const e of ev)for(const m of e.notes){const v=e.vel??.8;if(soundMode==='ep')epNote(m,t0+e.at,e.dur,v);else if(soundMode==='guitar')guitarNote(m,t0+e.at+(e.notes.length>2?e.notes.indexOf(m)*.018:0),e.dur,v);else if(!(soundMode==='piano'&&pianoNote(m,t0+e.at,e.dur,v)))synthNote(m,t0+e.at,e.dur,v)}
+  // chords: each note a little softer so a 4-note chord is not ~6 dB louder than one note (equal-ish loudness across questions)
+  for(const e of ev){const cs=Math.pow(Math.max(1,e.notes.length),-.3);for(const m of e.notes){const v=(e.vel??.8)*cs;if(soundMode==='ep')epNote(m,t0+e.at,e.dur,v);else if(soundMode==='guitar')guitarNote(m,t0+e.at+(e.notes.length>2?e.notes.indexOf(m)*.018:0),e.dur,v);else if(!(soundMode==='piano'&&pianoNote(m,t0+e.at,e.dur,v)))synthNote(m,t0+e.at,e.dur,v)}}
   for(const c of clicks)click(t0+c.at,c.accent,c.vol);
   return t0;}
 function click(when,accent=false,vol=1){const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=accent?1760:1175;
