@@ -97,12 +97,12 @@ function wood(when,vol=1){// woodblock-like tap for rhythm playback
   o.connect(g);g.connect(master);o.start(when);o.stop(when+.14);}
 
 // ---------- pitch detection (autocorrelation) ----------
-function detectPitch(buf,sr){let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);if(rms<.012)return -1;
+function detectPitch(buf,sr){let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);if(rms<.008)return -1;
   let r1=0,r2=buf.length-1;const th=.2;for(let i=0;i<buf.length/2;i++)if(Math.abs(buf[i])<th){r1=i;break}
   for(let i=1;i<buf.length/2;i++)if(Math.abs(buf[buf.length-i])<th){r2=buf.length-i;break}
   const b=buf.slice(r1,r2),n=Math.min(b.length,Math.ceil(sr/65)+2);const L=b.length;const c=new Float32Array(n);for(let i=0;i<n;i++)for(let j=0;j<L-i;j++)c[i]+=b[j]*b[j+i];
-  let d=0;while(d<n-1&&c[d]>c[d+1])d++;let mx=-1,mp=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];mp=i}
-  if(mp<1||mp>=n-1)return -1;const x1=c[mp-1],x2=c[mp],x3=c[mp+1];const a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;let T0=mp;if(a)T0=mp-bb/(2*a);
+  let d=0;while(d<n-1&&c[d]>0)d++;if(d>=n-1){d=0;while(d<n-1&&c[d]>c[d+1])d++}let mx=-1,mp=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];mp=i}
+  if(mp<1||mp>=n-1||mx*L/(L-mp)<c[0]*.45)return -1;for(let i=d+1;i<mp;i++)if(c[i]>=mx*.9&&c[i]>=c[i-1]&&c[i]>=c[i+1]){mp=i;break}const x1=c[mp-1],x2=c[mp],x3=c[mp+1];const a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;let T0=mp;if(a)T0=mp-bb/(2*a);
   const f=sr/T0;return f>50&&f<2000?f:-1;}
 let mic=null;
 async function startMic(onPitch){audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
