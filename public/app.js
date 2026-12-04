@@ -1449,7 +1449,7 @@ view('clap','박수로 리듬 치기',main=>{
     if(S.result){const{p,stars}=S.result;drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
       el('p',{},stars?(n<CLV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
       el('ul',{class:'si-log'},...S.log.map((ok,i)=>el('li',{class:ok?'ok':'no'},`${ok?'✓':'✗'} ${i+1}번`))),
-      el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{newSession();go()}},'다시 하기'),shareBtn(`박수로 리듬 치기 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),
+      el('div',{class:'row'},el('button',{class:'btn',onclick:()=>{newSession();go()}},'다시 하기'),shareBtn(`박수로 리듬 치기 Lv.${n} ${lv.t}: ${S.c}/${S.n} ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 너는 몇 개?`,S.n===CL_LEN?`https://music.yoonjoosung.com/rhythm-clap/r/${S.c}/`:null),
         stars&&n<CLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession();go()}},'다음 레벨 →'):null));return}
     const q=S.q,showScore=st.mode==='read'||q.done;
     drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/CL_LEN*100}%`})));
@@ -1532,7 +1532,7 @@ view('rdict','리듬 받아쓰기',main=>{
     if(S.result){const{p,stars}=S.result;drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
       el('p',{},S.retry?(S.c===S.n?'틀렸던 리듬을 모두 맞혔어요!':'틀렸던 리듬 다시 풀기를 마쳤어요.'):stars?(n<RDV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
       el('ul',{class:'si-log'},...S.log.map((ok,i)=>el('li',{class:ok?'ok':'no'},`${ok?'✓':'✗'} ${i+1}번`))),
-      el('div',{class:'row'},S.missed.length?el('button',{class:'btn primary',onclick:()=>retrySession(S.missed)},`틀린 리듬 ${S.missed.length}개 다시 받아쓰기`):null,el('button',{class:'btn',onclick:newSession},S.retry?'새 문제로 하기':'다시 하기'),shareBtn(`리듬 받아쓰기 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),
+      el('div',{class:'row'},S.missed.length?el('button',{class:'btn primary',onclick:()=>retrySession(S.missed)},`틀린 리듬 ${S.missed.length}개 다시 받아쓰기`):null,el('button',{class:'btn',onclick:newSession},S.retry?'새 문제로 하기':'다시 하기'),shareBtn(`리듬 받아쓰기 Lv.${n} ${lv.t}: ${S.c}/${S.n} ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 너는 몇 개?`,!S.retry&&S.n===RD_LEN?`https://music.yoonjoosung.com/rhythm-dictation/r/${S.c}/`:null),
         !S.retry&&stars&&n<RDV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
     const q=S.q,used=rdBeats(q.mine),left=+(4-used).toFixed(3);
     drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/S.len*100}%`})));
