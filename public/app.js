@@ -291,6 +291,8 @@ const wrap=el('div',{class:'ear',html:`<nav class="tabs" role="tablist" id="tabs
       <button class="btn primary" id="next"></button>
       <button class="btn" id="ref"></button>
       <button class="btn" id="each"></button>
+      <button class="btn" id="cmp" hidden></button>
+      <button class="btn" id="mine" hidden></button>
     </div>
     <div class="kbd-wrap" tabindex="0" role="region" aria-label="연주된 음 건반 그림"><svg class="kbd" id="kbd" viewBox="0 0 700 90" aria-hidden="true"></svg></div>
     <div class="score" id="score"></div>
@@ -353,7 +355,7 @@ function prgSeq(set){const P=PSETS[set];
 
 // ---------- i18n ----------
 const T={
- ko:{tabs:['음정','화음','전위','음계','진행','멜로디','기록'],settings:'설정 (출제 범위)',next:'다음 문제',ref:'다시 듣기',
+ ko:{tabs:['음정','화음','전위','음계','진행','멜로디','기록'],settings:'설정 (출제 범위)',next:'다음 문제',ref:'다시 듣기',cmp:'비교 듣기: 정답 → 내 답',mine:'내 답 소리',
   qI:'두 음의 음정은?',qC:'코드 성질은?',qV:'몇 전위인가요?',qP:'첫 코드 다음 3개 코드는?',qS:'어떤 음계인가요?',qM:'멜로디를 계이름으로 받아쓰세요',subM:'장조 · 으뜸화음 다음에 멜로디 · 첫 음은 도',notesN:'음 개수',
   subStart:'▶ 버튼을 눌러 시작',subP:'장조 · 첫 코드는 I(으뜸화음)',subP_tri:'장조 · 첫 코드는 I(으뜸화음)',subP_sev:'장조 7화음 · 첫 코드는 IΔ7',subP_min:'단조(V는 화성단음계의 장3화음) · 첫 코드는 i',subP_sec:'장조 · 세컨더리 도미넌트(V7/x)는 바로 다음에 목표 화음으로 풀려요',subP_jazz:'장조 7화음 · 재즈 스탠더드에 자주 나오는 흐름(ii–V–I 중심)',prgSet:'진행 종류',input:'답하는 방법',inBtn:'계이름 버튼',inKbd:'건반으로 누르기',kbdHint:'첫 음(도)은 건반에 파랗게 표시돼요. 다음 음부터 차례로 누르세요. 옥타브는 상관없어요.',
   dir:'방향',asc:'상행',desc:'하행',harm:'동시(화성)',items:'출제 항목',
@@ -363,7 +365,7 @@ const T={
   item:'항목',tries:'시도',days:'최근 14일 연습',reset:'기록 지우기',resetQ:'정말 지울까요? 한 번 더 누르면 지워집니다.',
   foot:'피아노 음원: Salamander Grand Piano V3, Alexander Holm (CC BY 3.0). 기록은 이 기기의 브라우저에만 저장됩니다. 틀린 항목은 더 자주 나옵니다.',
   scale:'음계',smart:'약점 위주 출제',fixed:'근음 고정 (C)',auto:'맞히면 자동 다음',each:'한 음씩',preset:'빠른 선택',pTri:'3화음',pSus:'3화음+sus',pSev:'기본 7화음',pAll:'전체 16종',sound:'음색',len:'문제 수',endless:'무한',invs:'전위',done:'연습 끝',again:'다시 시작',heard:'들은 횟수',wrong:'틀림',total:'전체 정답률',piano:'그랜드 피아노',synth:'합성음 (가벼움)',rev:'공간 울림',keys:'단축키: Space 다음/재생 · A 다시 듣기 · D 한 음씩 · 1–9 답'},
- en:{tabs:['Intervals','Chords','Inversions','Scales','Progressions','Melody','Stats'],settings:'Settings (what to drill)',next:'Next',ref:'Replay',
+ en:{tabs:['Intervals','Chords','Inversions','Scales','Progressions','Melody','Stats'],settings:'Settings (what to drill)',next:'Next',ref:'Replay',cmp:'Compare: answer → yours',mine:'Your pick',
   qI:'Name the interval',qC:'Name the chord quality',qV:'Which inversion?',qP:'Name the 3 chords after the first',qS:'Name the scale',qM:'Write the melody in solfège',subM:'Major key · tonic chord, then the melody · starts on Do',notesN:'Notes',
   subStart:'Press ▶ to start',subP:'Major key · first chord is I (tonic)',subP_tri:'Major key · first chord is I (tonic)',subP_sev:'Major 7ths · first chord is IΔ7',subP_min:'Minor key (harmonic-minor V) · first chord is i',subP_sec:'Major key · a secondary dominant (V7/x) resolves to its target next',subP_jazz:'Major 7ths · common jazz-standard moves (ii–V–I)',prgSet:'Progression type',input:'Answer with',inBtn:'Solfège buttons',inKbd:'Piano keys',kbdHint:'The first note (Do) is marked in blue. Play the following notes in order; any octave is fine.',
   dir:'Direction',asc:'Ascending',desc:'Descending',harm:'Harmonic',items:'Items',
@@ -407,24 +409,29 @@ function gen(){
   const m=cfg.mode;
   if(m==='int'){const pool=INTERVALS.filter(i=>cfg.int.items.includes(i.id));const dirs=cfg.int.dir.length?cfg.int.dir:['asc'];
     const iv=pick(pool,i=>'int:'+i.id);const dir=dirs[rnd(0,dirs.length-1)];const lo=cfg.int.fixed?60:rnd(52,64);const hi=lo+iv.s;
-    const ev=dir==='harm'?[{at:0,dur:1.8,notes:[lo,hi]}]:dir==='asc'?[{at:0,dur:1,notes:[lo]},{at:.75,dur:1.4,notes:[hi]}]:[{at:0,dur:1,notes:[hi]},{at:.75,dur:1.4,notes:[lo]}];
-    return {key:'int:'+iv.id,ans:iv.id,choices:pool.map(i=>({id:i.id,ko:i.ko,en:i.en})),ev,notes:[lo,hi],sub:t(dir)};}
+    const intEv=s=>{const h=lo+s;return dir==='harm'?[{at:0,dur:1.8,notes:[lo,h]}]:dir==='asc'?[{at:0,dur:1,notes:[lo]},{at:.75,dur:1.4,notes:[h]}]:[{at:0,dur:1,notes:[h]},{at:.75,dur:1.4,notes:[lo]}]};
+    const ev=intEv(iv.s);
+    return {alt:id=>intEv(INTERVALS.find(i=>i.id===id).s),key:'int:'+iv.id,ans:iv.id,choices:pool.map(i=>({id:i.id,ko:i.ko,en:i.en})),ev,notes:[lo,hi],sub:t(dir)};}
   if(m==='chd'){const pool=CHORDS.filter(c=>cfg.chd.items.includes(c.id));const ch=pick(pool,c=>'chd:'+c.id);
     const root=cfg.chd.fixed?48:rnd(48,58);let notes=ch.t.map(x=>root+x);
     const okInv=INVS.map((v,i)=>i).filter(i=>i<notes.length&&cfg.chd.invs.includes(INVS[i].id));const k=okInv.length?okInv[rnd(0,okInv.length-1)]:0;for(let i=0;i<k;i++)notes.push(notes.shift()+12);
     const ev=[{at:0,dur:2.2,notes}];
-    return {key:'chd:'+ch.id,ans:ch.id,choices:pool.map(c=>({id:c.id,ko:c.ko,en:c.ab})),ev,notes,sub:lang==='ko'?'동시에 울리는 코드 · 「한 음씩」으로 분해해서 듣기':'Block chord · use “Note by note” to hear it spread'};}
+    // same root and inversion, other chord quality (inversion capped by that chord's size)
+    const chdAlt=id=>{const c=CHORDS.find(x=>x.id===id);const ns=c.t.map(x=>root+x);for(let i=0;i<Math.min(k,ns.length-1);i++)ns.push(ns.shift()+12);return[{at:0,dur:2.2,notes:ns}]};
+    return {alt:chdAlt,key:'chd:'+ch.id,ans:ch.id,choices:pool.map(c=>({id:c.id,ko:c.ko,en:c.ab})),ev,notes,sub:lang==='ko'?'동시에 울리는 코드 · 「한 음씩」으로 분해해서 듣기':'Block chord · use “Note by note” to hear it spread'};}
   if(m==='inv'){const sev=cfg.inv.sev;const qualities=sev?['7','maj7','m7']:['maj','min'];const q=qualities[rnd(0,qualities.length-1)];
     const ch=CHORDS.find(c=>c.id===q);const invs=INVS.slice(0,sev?4:3);const iv=pick(invs,i=>'inv:'+i.id);const k=INVS.indexOf(iv);
     const root=rnd(50,58);let notes=ch.t.map(x=>root+x);for(let i=0;i<k;i++)notes.push(notes.shift()+12);
     const ev=[{at:0,dur:2.2,notes},{at:2.3,dur:1.4,notes:[notes[0]],vel:.6}];
-    return {key:'inv:'+iv.id,ans:iv.id,choices:invs.map(i=>({id:i.id,ko:i.ko,en:i.en})),ev,notes,sub:(lang==='ko'?ch.ko+' 코드 · 마지막에 베이스음':ch.en+' chord · bass note last')};}
+    const invAlt=id=>{const kk=INVS.findIndex(x=>x.id===id);const ns=ch.t.map(x=>root+x);for(let i=0;i<kk;i++)ns.push(ns.shift()+12);return[{at:0,dur:2.2,notes:ns},{at:2.3,dur:1.4,notes:[ns[0]],vel:.6}]};
+    return {alt:invAlt,key:'inv:'+iv.id,ans:iv.id,choices:invs.map(i=>({id:i.id,ko:i.ko,en:i.en})),ev,notes,sub:(lang==='ko'?ch.ko+' 코드 · 마지막에 베이스음':ch.en+' chord · bass note last')};}
   if(m==='scl'){const pool=SCALES.filter(x=>cfg.scl.items.includes(x.id));const sc=pick(pool,s=>'scl:'+s.id);const root=rnd(55,62);let notes=[...sc.s,12].map(x=>root+x);
     let d=cfg.scl.dir;if(d==='both')d=Math.random()<.5?'asc':'desc';
     // melodic minor descends as natural minor in classical usage; jazz melodic minor keeps the same notes — we keep the ascending form both ways and label it so
     if(d==='desc')notes=[...notes].reverse();
     const ev=notes.map((n,i)=>({at:i*.32,dur:.6,notes:[n]}));
-    return {key:'scl:'+sc.id,ans:sc.id,choices:pool.map(s=>({id:s.id,ko:s.ko,en:s.en})),ev,notes,sub:lang==='ko'?(d==='asc'?'상행 1옥타브':'하행 1옥타브'):(d==='asc'?'One octave ascending':'One octave descending')};}
+    const sclAlt=id=>{let ns=[...SCALES.find(x=>x.id===id).s,12].map(x=>root+x);if(d==='desc')ns.reverse();return ns.map((n,i)=>({at:i*.32,dur:.6,notes:[n]}))};
+    return {alt:sclAlt,key:'scl:'+sc.id,ans:sc.id,choices:pool.map(s=>({id:s.id,ko:s.ko,en:s.en})),ev,notes,sub:lang==='ko'?(d==='asc'?'상행 1옥타브':'하행 1옥타브'):(d==='asc'?'One octave ascending':'One octave descending')};}
   if(m==='mel'){const tonic=rnd(55,62);const SC=[0,2,4,5,7,9,11,12];const len=cfg.mel.n;let idx=0;const seq=[0];
     for(let i=1;i<len;i++){const r=Math.random();let step=r<.5?1:r<.8?2:r<.93?3:4;if(Math.random()<.5)step=-step;
       let nx=idx+step;if(nx<0||nx>7)nx=idx-step;nx=Math.max(0,Math.min(7,nx));if(nx===idx)nx=idx>3?idx-1:idx+1;seq.push(nx);idx=nx;}
@@ -436,15 +443,16 @@ function gen(){
   if(m==='prg'){const set=prgSet(),P=PSETS[set],sev=P.sev;const key=rnd(0,11);const tonic=48+key; // bass octave
     const seq=prgSeq(set);
     // voice leading: bass = root (oct 2-3), upper voices nearest to previous
-    let upper=null;const ev=[];const allNotes=[];
+    const build=seq=>{let upper=null;const ev=[];const allNotes=[];
     seq.forEach((id,i)=>{const d=PCH[id];const pcs=(sev&&d.sev?d.sev:d.tri).map(x=>(key+d.r+x)%12);
       let bass=tonic+d.r;if(bass>=tonic+8)bass-=12;if(bass>55)bass-=12; // keep the bass under the upper voices (G#2–G3)
       const cand=voicings(pcs,pcs.length).filter(v=>v[0]>bass);let best=cand[0];
       if(upper){let bd=1e9;for(const v of cand){const dd=v.reduce((a,n,j)=>a+Math.abs(n-(upper[j]??upper[upper.length-1])),0);if(dd<bd){bd=dd;best=v}}}
       else{best=cand.reduce((a,v)=>Math.abs(v[0]-62)<Math.abs(a[0]-62)?v:a)}
-      upper=best;const notes=[bass,...best];allNotes.push(...notes);ev.push({at:i*1.25,dur:1.4,notes,vel:.75});});
+      upper=best;const notes=[bass,...best];allNotes.push(...notes);ev.push({at:i*1.25,dur:1.4,notes,vel:.75});});return{ev,allNotes}};
+    const{ev,allNotes}=build(seq);
     const lab=c=>prgLab(set,c);
-    return {key:'prg',set,seq,ans:seq.slice(1),choices:P.ids.map(id=>({id,ko:lab(id),en:lab(id)})),ev,notes:allNotes,sub:t('subP_'+set),multi:true,pos:0,res:[],kp:'prg:',first:P.first,lab,eachNotes:p=>ev[Math.min(p+1,3)].notes};}
+    return {alt:g=>build([seq[0],...g]).ev,key:'prg',set,seq,ans:seq.slice(1),choices:P.ids.map(id=>({id,ko:lab(id),en:lab(id)})),ev,notes:allNotes,sub:t('subP_'+set),multi:true,pos:0,res:[],kp:'prg:',first:P.first,lab,eachNotes:p=>ev[Math.min(p+1,3)].notes};}
 }
 function voicings(pcs,n){const out=[];for(let r=0;r<n;r++){const order=pcs.slice(r).concat(pcs.slice(0,r));
   for(let base=55;base<=67;base++){if(base%12!==order[0])continue;const v=[base];for(let i=1;i<order.length;i++){let x=order[i];while(x<=v[v.length-1])x+=12;v.push(x)}
@@ -512,19 +520,26 @@ function renderQ(){
     const w=el('div',{class:'pkbd-scroll',style:'grid-column:1/-1'},kb.el);A.append(w,el('p',{class:'note',style:'grid-column:1/-1;margin:0'},t('kbdHint')))}
   $('next').textContent=Q&&!answered?t('ref'):t('next');$('ref').textContent=t('ref');$('ref').hidden=!Q||!answered;$('each').textContent=t('each');$('each').hidden=!Q;
   $('next').onclick=()=>{if(finished){resetSess();render();newQ();return}if(Q&&!answered){replay()}else{newQ()}};
+  const canCmp=!!(Q&&answered&&Q.mine!=null&&Q.alt);$('cmp').hidden=$('mine').hidden=!canCmp;$('cmp').textContent=t('cmp');$('mine').textContent=t('mine');
+  $('cmp').onclick=playCmp;$('mine').onclick=playMine;
   if(finished){$('next').textContent=t('again');$('each').hidden=true}
   drawKbd(answered&&Q?Q.notes:[]);
   $('score').innerHTML=`<span>${t('cnt')} <b>${sess.n}${cfg.len?' / '+cfg.len:''}</b></span><span>${t('acc')} <b>${sess.n?Math.round(sess.c/sess.n*100):0}%</b></span><span>${t('streak')} <b>${streak}</b></span>`;}
 function newQ(){if(finished)return;Q=gen();answered=false;$('fb').textContent='';$('fb').className='feedback';renderQ();replay();}
 function each(){if(!Q)return;const ns=Q.multi?Q.eachNotes(Q.pos):[...Q.notes].sort((a,b)=>a-b);playEvents(ns.map((n,i)=>({at:i*.55,dur:.9,notes:[n]})));}
 function replay(){if(!Q){newQ();return}playEvents(Q.ev)}
+// after a miss: the learner's pick, built on the same root/key/voicing, so the difference is the only thing that changes
+function mineEv(){if(!Q||!answered||!Q.alt||Q.mine==null)return null;try{return Q.alt(Q.mine)}catch(e){return null}}
+const evEnd=ev=>ev.reduce((m,e)=>Math.max(m,e.at+e.dur),0);
+function playMine(){const m=mineEv();if(m)playEvents(m)}
+function playCmp(){const m=mineEv();if(!m)return;const off=evEnd(Q.ev)+.9;playEvents([...Q.ev,...m.map(e=>({...e,at:e.at+off}))])}
 function answer(id,btn){if(!Q||answered)return;
   if(Q.multi){const ok=id===Q.ans[Q.pos];Q.res[Q.pos]={g:id,ok};rec(Q.kp+Q.ans[Q.pos],ok);Q.pos++;
     tally(Q.kp+Q.ans[Q.pos-1],ok);
-    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
+    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);if(!all&&cfg.mode==='prg')Q.mine=Q.res.map(r=>r.g);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
       $('fb').textContent=all?t('good'):t('bad')+' '+Q.ans.map(Q.lab).join(' – ');$('fb').className='feedback '+(all?'good':'bad');}
     renderQ();return;}
-  answered=true;const ok=id===Q.ans;rec(Q.key,ok);tally(Q.key,ok);sess.n++;if(ok){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
+  answered=true;const ok=id===Q.ans;if(!ok)Q.mine=id;rec(Q.key,ok);tally(Q.key,ok);sess.n++;if(ok){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
   renderQ();document.querySelectorAll('.ans').forEach(b=>{if(b.dataset.id===Q.ans)b.classList.add('good');else if(b.dataset.id===id)b.classList.add('bad')});
   const c=Q.choices.find(x=>x.id===Q.ans);$('fb').textContent=ok?t('good'):`${t('bad')} ${lang==='ko'?c.ko:c.en}`;$('fb').className='feedback '+(ok?'good':'bad');
   if(ok&&cfg.auto&&!finished){const q0=Q;setTimeout(()=>{if(Q===q0&&view==='drill'&&document.body.contains(main.firstChild))newQ()},1100)}}
