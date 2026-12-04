@@ -204,8 +204,15 @@ const beatsOf=n=>DUR_Q[n.d]*(n.dot?1.5:1)*(n.tup?2/3:1); // tup:3 = triplet (3 i
 function splitMeasures(notes,time){const cap=time[0]*4/time[1];const out=[];let cur=[],sum=0;
   for(const n of notes){cur.push(n);sum+=beatsOf(n);if(sum>=cap-1e-6){out.push(cur);cur=[];sum=0}}if(cur.length)out.push(cur);return out}
 // opts: {clef,key,time:[n,d],notes,highlight:{index:color},showTime:true}
+// public site: VexFlow (~150KB gz) loads only when a page first draws a score, so pages without notation start faster
+let _vexP=null;
+function loadVex(){if(window.Vex)return Promise.resolve();if(!window.VEX_URL)return Promise.reject(new Error('novex'));
+  if(!_vexP)_vexP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=VEX_URL;s.onload=res;s.onerror=()=>{_vexP=null;rej(new Error('vexload'))};document.head.append(s)});return _vexP}
 function drawScore(box,opts){
-  const VF=window.Vex&&Vex.Flow;box.innerHTML='';if(!VF){box.textContent='악보를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return}
+  const VF=window.Vex&&Vex.Flow;box.innerHTML='';
+  if(!VF&&window.VEX_URL){box.style.minHeight=(opts.lineH||110)+'px';box.append(el('p',{class:'score-wait'},'악보를 그리는 중이에요…'));
+    loadVex().then(()=>{if(box.isConnected&&box.querySelector('.score-wait')){box.style.minHeight='';drawScore(box,opts)}}).catch(()=>{if(box.isConnected){box.style.minHeight='';box.textContent='악보를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'}});return}
+  if(!VF){box.textContent='악보를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.';return}
   const clef=opts.clef||'treble',key=opts.key||'C',time=opts.time||[4,4];
   const W=Math.max(280,Math.floor(box.clientWidth||600));
   const measures=splitMeasures(opts.notes,time);
@@ -1235,7 +1242,7 @@ function enhanceLesson(root,key){
     btn.onclick=()=>playEvents(exEvents(notes,+D.bpm||84));
     f.prepend(box);f.append(btn);
     const draw=()=>{try{drawScore(box,{clef,key:D.key||'C',time,notes,minMeasure:splitMeasures(notes,time).some(m=>m.length>4)?170:100,lineH:clef==='bass'?120:110})}catch(e){box.textContent=''}};
-    if(window.Vex)draw();else{const w=setInterval(()=>{if(window.Vex){clearInterval(w);draw()}},150);setTimeout(()=>clearInterval(w),8000)}});
+    if(window.Vex||window.VEX_URL)draw();else{const w=setInterval(()=>{if(window.Vex){clearInterval(w);draw()}},150);setTimeout(()=>clearInterval(w),8000)}});
   const qs=[...root.querySelectorAll('.quiz')];
   qs.forEach((q,qi)=>{if(q.dataset.done)return;q.dataset.done=1;const ol=q.querySelector('ol');const items=[...ol.children].map(li=>li.textContent);const a=+q.dataset.a;
     const g=el('div',{class:'answers quiz-opts'});const fb=el('p',{class:'feedback',role:'status'});
