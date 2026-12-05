@@ -97,20 +97,32 @@ function wood(when,vol=1){// woodblock-like tap for rhythm playback
   o.connect(g);g.connect(master);o.start(when);o.stop(when+.14);}
 
 // ---------- pitch detection (autocorrelation) ----------
-function detectPitch(buf,sr){let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);if(rms<.008)return -1;
+function detectPitch(buf,sr,thr){let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);if(rms<.008)return -1;
   let r1=0,r2=buf.length-1;const th=.2;for(let i=0;i<buf.length/2;i++)if(Math.abs(buf[i])<th){r1=i;break}
   for(let i=1;i<buf.length/2;i++)if(Math.abs(buf[buf.length-i])<th){r2=buf.length-i;break}
   const b=buf.slice(r1,r2),n=Math.min(b.length,Math.ceil(sr/65)+2);const L=b.length;const c=new Float32Array(n);for(let i=0;i<n;i++)for(let j=0;j<L-i;j++)c[i]+=b[j]*b[j+i];
   let d=0;while(d<n-1&&c[d]>0)d++;if(d>=n-1){d=0;while(d<n-1&&c[d]>c[d+1])d++}let mx=-1,mp=-1;for(let i=d;i<n;i++)if(c[i]>mx){mx=c[i];mp=i}
-  if(mp<1||mp>=n-1||mx*L/(L-mp)<c[0]*.45)return -1;for(let i=d+1;i<mp;i++)if(c[i]>=mx*.9&&c[i]>=c[i-1]&&c[i]>=c[i+1]){mp=i;break}const x1=c[mp-1],x2=c[mp],x3=c[mp+1];const a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;let T0=mp;if(a)T0=mp-bb/(2*a);
+  if(mp<1||mp>=n-1||mx*L/(L-mp)<c[0]*(thr||.45))return -1;for(let i=d+1;i<mp;i++)if(c[i]>=mx*.9&&c[i]>=c[i-1]&&c[i]>=c[i+1]){mp=i;break}const x1=c[mp-1],x2=c[mp],x3=c[mp+1];const a=(x1+x3-2*x2)/2,bb=(x3-x1)/2;let T0=mp;if(a)T0=mp-bb/(2*a);
   const f=sr/T0;return f>50&&f<2000?f:-1;}
+// noise-floor gate: first ~0.75s measures the room (running 20th pct RMS), floor keeps following quiet frames;
+// frames near the floor need a clearer period peak, and a pitch must repeat (±80c) on two frames in a row
+function pitchGate(){let n=0,floor=0,prev=-1;const cal=[];
+  return(buf,sr)=>{let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);n++;
+    if(n<=45){cal.push(rms);const q=cal.slice().sort((a,b)=>a-b);floor=Math.min(q[Math.floor(q.length*.2)],.02);if(n<4)return -1}
+    else if(rms<floor*.7)floor=rms;else if(rms<floor*1.4)floor=floor*.99+rms*.01;
+    const gate=Math.max(.008,floor*2.5);if(rms<gate){prev=-1;return -1}
+    const f=detectPitch(buf,sr,rms<gate*2?.7:.45);if(f<0){prev=-1;return -1}
+    const ok=prev>0&&Math.abs(1200*Math.log2(f/prev))<80;prev=f;return ok?f:-1}}
 let mic=null;
 async function startMic(onPitch){audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
-  const buf=new Float32Array(an.fftSize);let raf=0,alive=true;
-  const loop=()=>{if(!alive)return;an.getFloatTimeDomainData(buf);onPitch(detectPitch(buf,ctx.sampleRate));raf=requestAnimationFrame(loop)};loop();
-  mic={stop(){alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());src.disconnect();mic=null}};return mic;}
+  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;
+  // band-limit to the singing range: two 75Hz high-passes cut hum/rumble, a 1.5kHz low-pass cuts hiss
+  const fl=[['highpass',75],['highpass',75],['lowpass',1500]].map(([t,f])=>{const b=ctx.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=.707;return b});
+  fl.reduce((a,b)=>(a.connect(b),b),src).connect(an);
+  const buf=new Float32Array(an.fftSize);const pg=pitchGate();let raf=0,alive=true;
+  const loop=()=>{if(!alive)return;an.getFloatTimeDomainData(buf);onPitch(pg(buf,ctx.sampleRate));raf=requestAnimationFrame(loop)};loop();
+  mic={stop(){alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());src.disconnect();fl.forEach(b=>b.disconnect());mic=null}};return mic;}
 function stopMic(){if(mic)mic.stop()}
 const MIC_MSG='마이크를 쓸 수 없어요. 브라우저 주소창의 마이크 권한을 허용해 주세요. (지금 보고 계신 미리보기 화면에서는 마이크가 막혀 있고, 공개 사이트에서는 작동합니다.)';
 
@@ -2073,7 +2085,7 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function card(href,icon,title,desc){return el('a',{class:'card',href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 function newsBand(){const now=Date.now(),seen=LS.get('mc_news_seen','');
   const items=NEWS.filter(([d])=>now-new Date(d+'T00:00:00+09:00').getTime()<21*864e5&&d>seen).slice(0,3);if(!items.length)return null;
