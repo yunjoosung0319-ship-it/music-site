@@ -314,6 +314,7 @@ const wrap=el('div',{class:'ear',html:`<nav class="tabs" role="tablist" id="tabs
       <button class="btn" id="mine" hidden></button>
     </div>
     <div class="kbd-wrap" tabindex="0" role="region" aria-label="연주된 음 건반 그림"><svg class="kbd" id="kbd" viewBox="0 0 700 90" aria-hidden="true"></svg></div>
+    <div class="prg-steps" id="prgsteps" hidden></div>
     <div class="score" id="score"></div>
   </section>
   <section class="panel" id="stats" hidden></section>
@@ -471,7 +472,7 @@ function gen(){
       upper=best;const notes=[bass,...best];allNotes.push(...notes);ev.push({at:i*1.25,dur:1.4,notes,vel:.75});});return{ev,allNotes}};
     const{ev,allNotes}=build(seq);
     const lab=c=>prgLab(set,c);
-    return {alt:g=>build([seq[0],...g]).ev,key:'prg',set,seq,ans:seq.slice(1),choices:P.ids.map(id=>({id,ko:lab(id),en:lab(id)})),ev,notes:allNotes,sub:t('subP_'+set),multi:true,pos:0,res:[],kp:'prg:',first:P.first,lab,eachNotes:p=>ev[Math.min(p+1,3)].notes};}
+    return {alt:g=>build([seq[0],...g]).ev,key:'prg',tk:key,set,seq,ans:seq.slice(1),choices:P.ids.map(id=>({id,ko:lab(id),en:lab(id)})),ev,notes:allNotes,sub:t('subP_'+set),multi:true,pos:0,res:[],kp:'prg:',first:P.first,lab,eachNotes:p=>ev[Math.min(p+1,3)].notes};}
 }
 function voicings(pcs,n){const out=[];for(let r=0;r<n;r++){const order=pcs.slice(r).concat(pcs.slice(0,r));
   for(let base=55;base<=67;base++){if(base%12!==order[0])continue;const v=[base];for(let i=1;i<order.length;i++){let x=order[i];while(x<=v[v.length-1])x+=12;v.push(x)}
@@ -542,9 +543,32 @@ function renderQ(){
   const canCmp=!!(Q&&answered&&Q.mine!=null&&Q.alt);$('cmp').hidden=$('mine').hidden=!canCmp;$('cmp').textContent=t('cmp');$('mine').textContent=t('mine');
   $('cmp').onclick=playCmp;$('mine').onclick=playMine;
   if(finished){$('next').textContent=t('again');$('each').hidden=true}
-  drawKbd(answered&&Q?Q.notes:[]);
+  if(answered&&Q&&cfg.mode==='prg'&&Q.ev){prgSteps()}else{$('prgsteps').hidden=true;drawKbd(answered&&Q?Q.notes:[])}
   $('score').innerHTML=`<span>${t('cnt')} <b>${sess.n}${cfg.len?' / '+cfg.len:''}</b></span><span>${t('acc')} <b>${sess.n?Math.round(sess.c/sess.n*100):0}%</b></span><span>${t('streak')} <b>${streak}</b></span>`;}
-function newQ(){if(finished)return;Q=gen();answered=false;$('fb').textContent='';$('fb').className='feedback';renderQ();replay();}
+// after a progression answer: step through each chord on the keyboard (voicing + bass line)
+const QSUF={'0,4,7':'','0,3,7':'m','0,3,6':'dim','0,4,7,10':'7','0,4,7,11':'maj7','0,3,7,10':'m7','0,3,6,10':'m7♭5'};
+// key-aware spelling: tonic name by key (flats for F/B♭/E♭…, minor keys G♯/C♯), chord root = scale-degree letter, chord tones stack thirds
+const LET='CDEFGAB',LPC=[0,2,4,5,7,9,11],ACC={0:'',1:'♯',2:'𝄪',11:'♭',10:'𝄫'},STEP={0:0,2:1,3:2,4:2,5:3,7:4,8:5,9:5,10:6,11:6};
+const TONIC_MAJ=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],TONIC_MIN=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+const spellPc=(li,pc)=>LET[li%7]+(ACC[((pc-LPC[li%7])%12+12)%12]??'?');
+function prgChord(id){const d=PCH[id],P=PSETS[Q.set];const iv=(P.sev&&d.sev?d.sev:d.tri);const tn=(Q.set==='min'?TONIC_MIN:TONIC_MAJ)[Q.tk%12];
+  const tl=LET.indexOf(tn[0]),rl=tl+STEP[d.r],rpc=(Q.tk+d.r)%12;return{root:spellPc(rl,rpc),rl,rpc,iv,name:spellPc(rl,rpc)+(QSUF[iv.join(',')]??'')}}
+function prgAbs(id){return prgChord(id).name}
+function prgNote(id,m){const c=prgChord(id);const k=c.iv.indexOf(((m-c.rpc)%12+12)%12);return(k<0?NAMES[m%12]:spellPc(c.rl+[0,2,4,6][k],m%12))+(Math.floor(m/12)-1)}
+let prgTimers=[];
+function prgShow(i){if(!Q||!Q.ev||!Q.ev[i])return;Q.sel=i;const ns=Q.ev[i].notes;drawKbd(ns,ns[0]);
+  document.querySelectorAll('#prgsteps .ps').forEach((b,j)=>{b.setAttribute('aria-pressed',j===i?'true':'false')});
+  const v=$('prgvoice');if(v)v.textContent=(lang==='ko'?'건반: ':'Keys: ')+ns.map(m=>prgNote(Q.seq[i],m)).join(' ')+(lang==='ko'?' (● 베이스)':' (● bass)')}
+function prgWalk(){prgTimers.forEach(clearTimeout);prgTimers=[];if(!Q||!Q.ev)return;playEvents(Q.ev);Q.ev.forEach((e,i)=>prgTimers.push(setTimeout(()=>{if(answered&&Q&&Q.ev)prgShow(i)},e.at*1000)))}
+function prgSteps(){const box=$('prgsteps');box.hidden=false;const ko=lang==='ko';const ids=Q.seq;
+  const bassLine=ids.map(id=>prgChord(id).root).join(' – ');
+  box.innerHTML='';
+  box.append(el('div',{class:'ps-head'},el('b',{},ko?'진행을 건반으로 보기':'See the progression'),el('button',{class:'btn',type:'button',onclick:prgWalk},ko?'▶ 차례로 보기':'▶ Step through')));
+  const row=el('div',{class:'ps-row'});ids.forEach((id,i)=>row.append(el('button',{class:'ps',type:'button','aria-pressed':'false',onclick:()=>{prgTimers.forEach(clearTimeout);prgShow(i);playEvents([{at:0,dur:1.4,notes:Q.ev[i].notes,vel:.75}])}},
+    el('span',{class:'ps-n'},String(i+1)),el('b',{},Q.lab(id)),el('span',{class:'ps-abs'},prgAbs(id)))));box.append(row);
+  box.append(el('p',{class:'note',id:'prgvoice'}),el('p',{class:'note'},(ko?'베이스 라인: ':'Bass line: ')+bassLine+(ko?' · 윗성부는 앞 화음과 가장 가까운 음으로 이어져요.':' · upper voices move to the nearest notes.')));
+  prgShow(Q.sel??0)}
+function newQ(){if(finished)return;prgTimers.forEach(clearTimeout);Q=gen();answered=false;$('fb').textContent='';$('fb').className='feedback';renderQ();replay();}
 function each(){if(!Q)return;const ns=Q.multi?Q.eachNotes(Q.pos):[...Q.notes].sort((a,b)=>a-b);playEvents(ns.map((n,i)=>({at:i*.55,dur:.9,notes:[n]})));}
 function replay(){if(!Q){newQ();return}playEvents(Q.ev)}
 // after a miss: the learner's pick, built on the same root/key/voicing, so the difference is the only thing that changes
@@ -565,12 +589,14 @@ function answer(id,btn){if(!Q||answered)return;
 
 // keyboard C3..B5 (MIDI 48..83)
 const NAMES=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-function drawKbd(hl){const svg=$('kbd');const lo=48,hi=83;const whites=[];for(let m=lo;m<=hi;m++)if(![1,3,6,8,10].includes(m%12))whites.push(m);
+function drawKbd(hl,bass){const svg=$('kbd');const lo=hl.some(m=>m<48)?36:48,hi=83;const whites=[];for(let m=lo;m<=hi;m++)if(![1,3,6,8,10].includes(m%12))whites.push(m);
   const W=700/whites.length;let s='';const H=new Set(hl);
   whites.forEach((m,i)=>{s+=`<rect x="${i*W+.5}" y="1" width="${W-1}" height="86" rx="3" fill="${H.has(m)?'var(--key-hi)':'var(--key-w)'}" stroke="var(--line)"/>`;
     if(m%12===0)s+=`<text x="${i*W+W/2}" y="80" font-size="9" text-anchor="middle" fill="${H.has(m)?'var(--accent-ink)':'#7a8090'}" font-family="IBM Plex Mono,monospace">C${Math.floor(m/12)-1}</text>`;});
   for(let m=lo;m<=hi;m++){if(![1,3,6,8,10].includes(m%12))continue;const wi=whites.filter(x=>x<m).length;
     s+=`<rect x="${wi*W-W*.32}" y="1" width="${W*.64}" height="54" rx="2" fill="${H.has(m)?'var(--key-hi)':'var(--key-b)'}"/>`;}
+  if(bass!=null&&bass>=lo){const blk=[1,3,6,8,10].includes(bass%12),wi=whites.filter(x=>x<bass).length;const cx=blk?wi*W:wi*W+W/2;
+    s+=`<circle cx="${cx}" cy="${blk?44:62}" r="${Math.min(5,W*.28)}" fill="${blk?'var(--key-w)':'var(--key-b)'}"/>`}
   svg.innerHTML=s;svg.setAttribute('aria-label',hl.length?t('tones')+': '+hl.map(m=>NAMES[m%12]+(Math.floor(m/12)-1)).join(' '):'');}
 
 function renderResult(){const keys=Object.keys(sess.items).sort((a,b)=>(sess.items[b].w/sess.items[b].n)-(sess.items[a].w/sess.items[a].n));
@@ -2085,7 +2111,7 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function card(href,icon,title,desc){return el('a',{class:'card',href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 function newsBand(){const now=Date.now(),seen=LS.get('mc_news_seen','');
   const items=NEWS.filter(([d])=>now-new Date(d+'T00:00:00+09:00').getTime()<21*864e5&&d>seen).slice(0,3);if(!items.length)return null;
