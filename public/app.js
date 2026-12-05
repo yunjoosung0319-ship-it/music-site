@@ -1191,7 +1191,7 @@ view('kbd','건반 청음',main=>{
       el('div',{class:'row'},el('button',{class:'btn primary big',onclick:newSession},'▶ 시작')));return}
     if(S.result){const{p,stars}=S.result;drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
       el('p',{},stars?(n<KBLV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
-      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`건반 청음 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),stars&&n<KBLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
+      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`건반 청음 Lv.${n} ${lv.t}: ${S.c}/${S.n} ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 너는 몇 개?`,S.n===KB_LEN?`https://music.yoonjoosung.com/keyboard-ear/r/${S.c}/`:null,'건반 청음 · 윤주성 음악교실'),stars&&n<KBLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
     drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/KB_LEN*100}%`})));
     drill.append(el('div',{class:'row'},el('button',{class:'btn primary',onclick:play},'▶ 다시 듣기'),el('button',{class:'btn',onclick:first},'첫 음만')));
     kb=pianoKeys(press);kb.mark(S.q.notes[0],'first');
@@ -1316,7 +1316,7 @@ view('chordsym','코드 이름 읽기 연습',main=>{
       drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
       el('p',{},stars?(n<CSLV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
       weak.length?el('p',{class:'note'},'자주 틀린 코드: '+weak.join(', ')+'. 레슨 표를 한 번 더 보고 다시 해 보세요.'):null,
-      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`코드 이름 ${st.mode==='name'?'맞히기':'읽기'} Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),stars&&n<CSLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
+      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`코드 이름 ${st.mode==='name'?'맞히기':'읽기'} Lv.${n} ${lv.t}: ${S.c}/${S.n} ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 너는 몇 개?`,S.n===CS_LEN?`https://music.yoonjoosung.com/chord-reading/r/${S.c}/`:null,'코드 이름 읽기 · 윤주성 음악교실'),stars&&n<CSLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
     drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/CS_LEN*100}%`})));
     if(st.mode==='name'){kb=pianoKeys(press,CS_LO,CS_HI);const v=csVoice(S.q);v.forEach(m=>kb.mark(m,'sel'));
       kb.el.setAttribute('aria-label','화면 건반: '+v.map(kbName).join(', ')+' (낮은 음부터)');
