@@ -288,6 +288,7 @@ footer{max-width:760px;margin:0 auto;padding-block:8px 32px;font-size:.78rem;col
 .pk.good{animation:pop .25s ease-out}.pk.bad{animation:shake .3s ease-in-out}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .lesson-list{display:grid;gap:8px}
+.cs-modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.cs-opts .ans b{font-family:'Bricolage Grotesque','IBM Plex Sans KR',sans-serif;font-size:1.25rem}
 .foot-nav{text-align:left;margin:0 0 14px;font-size:.84rem;line-height:1.9}.foot-nav p{margin:0 0 6px}.foot-nav b{margin-right:6px}.foot-nav a{white-space:nowrap}
 .lesson-prog{margin-bottom:12px}.lesson-prog .prog{margin:8px 0 6px}.lp-n{font-variant-numeric:tabular-nums}.lp-n b{font-size:1.15rem}
 .lesson{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none}

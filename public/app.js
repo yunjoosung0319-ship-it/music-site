@@ -136,7 +136,7 @@ function route(){const id=PUB?(window.PAGE||'home'):(location.hash||'#home').sli
 // ---------- keyboard: shortcut help + keep Space/Enter native on focused controls ----------
 const K_EAR=[['Space','듣기 · 다시 듣기'],['1–9','보기 고르기'],['Enter','다음 문제'],['A','다시 듣기'],['D','한 음씩 듣기']];
 const K_LV=[['Space','듣기'],['1–9','보기 고르기'],['Enter','다음 문제']];
-const SHORTCUTS={chordsym:[['건반 누르기','음 고르기 · 다시 누르면 빼기'],['Enter','확인 · 다음 문제']],rdict:[['1–9 · 0 · -','음표 넣기'],['Backspace','하나 지우기'],['Enter','확인 · 다음 문제'],['Space','듣기']],'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,clap:[['Space','시작 · 화면 두드리기 모드에서 치기'],['Enter','다음 문제'],['마이크','박수를 치면 자동 채점']],singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
+const SHORTCUTS={chordsym:[['건반 누르기','음 고르기 · 다시 누르면 빼기'],['1–4','이름 맞히기 모드에서 보기 고르기'],['Enter','확인 · 다음 문제']],rdict:[['1–9 · 0 · -','음표 넣기'],['Backspace','하나 지우기'],['Enter','확인 · 다음 문제'],['Space','듣기']],'ear-int':K_EAR,'ear-chd':K_EAR,'ear-inv':K_EAR,'ear-scl':K_EAR,'ear-prg':K_EAR,'ear-mel':K_EAR,course:K_LV,test:K_LV,daily:K_LV,review:K_LV,clap:[['Space','시작 · 화면 두드리기 모드에서 치기'],['Enter','다음 문제'],['마이크','박수를 치면 자동 채점']],singint:[['Tab → Enter','버튼 고르기'],['마이크','음을 부르면 자동 채점']],exam:[['Space','듣기(문제마다 2번)'],['← →','이전 · 다음 문제'],['1–9','보기 고르기(음정·화음·리듬)']],func:K_LV,
   kbd:[['Space','듣기'],['Enter','다음 문제'],['Tab → Enter','건반 고르기(포커스한 건반 누르기)']],
   rhythm:[['Space','재생 · 보고 치기에서는 두드리기'],['1–4','보기 고르기']],staff:[['1–7','음 이름 고르기'],['Space','다음 문제']],
   metronome:[['Space','시작 · 정지'],['T','탭 템포'],['↑ ↓','빠르기 1씩']]};
@@ -1230,17 +1230,30 @@ const CS_ACC={'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'};
 function csSpell(root,deg,semi){const li=(root[0]+deg-1)%7,want=((CS_NAT[root[0]]+root[1]+semi)%12+12)%12;let acc=want-CS_NAT[li];if(acc>6)acc-=12;if(acc<-6)acc+=12;return{li,acc,pc:want}}
 const csName=(n,ko)=>(ko?CS_KO[n.li]:CS_LET[n.li])+CS_ACC[n.acc];
 // pure question builder (tested by tchordsym_unit.js)
+// one chord from root + quality (+ which chord tone is the slash bass); null when the spelling would be unreadable
+function csMake(root,qk,bj,suf){const Q=CS_Q[qk];if(bj&&bj>=Q.f.length)return null;const notes=Q.f.map(([d,s])=>csSpell(root,d,s));
+  // keep spellings readable: no double sharps/flats except the 𝄫7 of a dim7
+  if(notes.some((n,j)=>Math.abs(n.acc)>1&&!(qk==='dim7'&&j===3)))return null;
+  // and no C♭/F♭/E♯/B♯: those chords are normally written from the other spelling (C♯m, not D♭m)
+  if(notes.some(n=>(n.acc===-1&&(n.li===0||n.li===3))||(n.acc===1&&(n.li===2||n.li===6))))return null;
+  let sym=csName(notes[0])+(suf==null?Q.s[0]:suf),bass=null;if(bj){bass=notes[bj];sym+='/'+csName(bass)}
+  return{sym,qk,root,bj:bj||0,notes,pcs:[...new Set(notes.map(n=>n.pc))].sort((a,b)=>a-b),bass:bass?bass.pc:null}}
+// pure question builder (tested by tchordsym_unit.js)
 function csQ(i,r=Math.random){const L=CSLV[i];const pick=a=>a[Math.floor(r()*a.length)];
   for(let t=0;t<100;t++){const root=pick(CS_ROOTS[L.roots]),qk=pick(L.q),Q=CS_Q[qk];
-    const notes=Q.f.map(([d,s])=>csSpell(root,d,s));
-    // keep spellings readable: no double sharps/flats except the 𝄫7 of a dim7
-    if(notes.some((n,j)=>Math.abs(n.acc)>1&&!(qk==='dim7'&&j===3)))continue;
-    // and no C♭/F♭/E♯/B♯: those chords are normally written from the other spelling (C♯m, not D♭m)
-    if(notes.some(n=>(n.acc===-1&&(n.li===0||n.li===3))||(n.acc===1&&(n.li===2||n.li===6))))continue;
-    const suf=i>=3&&!L.slash?pick(Q.s):Q.s[0];let sym=csName(notes[0])+suf,bass=null;
-    if(L.slash){const j=1+Math.floor(r()*(notes.length-1));bass=notes[j];sym+='/'+csName(bass)}
-    return{sym,qk,notes,pcs:[...new Set(notes.map(n=>n.pc))].sort((a,b)=>a-b),bass:bass?bass.pc:null}}
+    const q=csMake(root,qk,L.slash?1+Math.floor(r()*(Q.f.length-1)):0,i>=3&&!L.slash?pick(Q.s):Q.s[0]);if(q)return q}
   return csQ(0,r)}
+const csKey=q=>q.pcs.join(',')+'/'+(q.bass==null?q.notes[0].pc:q.bass);
+// reverse mode (35): 4 names for one sounding chord. Distractors share the root or the quality; none may sound identical
+// (C6 and Am7/C... are the same notes, so they are filtered by pitch-class set + bass)
+function csOpts(i,q,r=Math.random){const L=CSLV[i];const pick=a=>a[Math.floor(r()*a.length)];const out=[q],seen=new Set([q.sym]),keys=new Set([csKey(q)]);
+  for(let t=0;t<400&&out.length<4;t++){const x=r();let c;
+    if(L.slash&&x<.35)c=csMake(q.root,q.qk,1+Math.floor(r()*(CS_Q[q.qk].f.length-1)));
+    else if(x<.7)c=csMake(q.root,pick(L.q),L.slash?q.bj:0);
+    else c=csMake(pick(CS_ROOTS[L.roots]),q.qk,L.slash?Math.min(q.bj,CS_Q[q.qk].f.length-1):0);
+    if(c&&c.bj>=CS_Q[c.qk].f.length)c=null;
+    if(!c||seen.has(c.sym)||keys.has(csKey(c)))continue;seen.add(c.sym);keys.add(csKey(c));out.push(c)}
+  for(let k=out.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[out[k],out[j]]=[out[j],out[k]]}return out}
 // grade a set of pressed midi notes: same pitch classes (any octave), and for slash chords the lowest note is the bass
 function csGrade(q,sel){const pcs=[...new Set(sel.map(m=>m%12))].sort((a,b)=>a-b);
   const missing=q.pcs.filter(p=>!pcs.includes(p)),extra=pcs.filter(p=>!q.pcs.includes(p));
@@ -1251,22 +1264,24 @@ function csVoice(q){const first=q.bass!=null?q.bass:q.notes[0].pc;
   return[48+first,...[...new Set(q.notes.map(n=>n.pc))].filter(p=>p!==first).map(p=>60+p).sort((a,b)=>a-b)]}
 
 view('chordsym','코드 이름 읽기 연습',main=>{
-  const st=Object.assign({lv:1,stars:{},all:false},LS.get('mc_chordsym',{}));const save=()=>LS.set('mc_chordsym',st);
-  main.append(pageHead('코드 이름 읽기 연습','코드 이름을 보고 구성음을 화면 건반에서 골라요. 옥타브는 상관없고, 슬래시 코드는 / 뒤의 음을 가장 낮게 눌러요.',['연습문제','#practice']));
+  const st=Object.assign({lv:1,stars:{},nstars:{},mode:'play',all:false},LS.get('mc_chordsym',{}));st.nstars=st.nstars||{};const SK=()=>st.mode==='name'?st.nstars:st.stars;const save=()=>LS.set('mc_chordsym',st);
+  main.append(pageHead('코드 이름 읽기 연습','코드 이름을 보고 구성음을 건반에서 고르거나, 건반에 나온 화음을 보고 코드 이름을 맞혀요. 옥타브는 상관없고, 슬래시 코드는 / 뒤의 음이 맨 아래예요.',['연습문제','#practice']));
   const drill=el('section',{class:'panel'}),lvBox=el('section',{class:'panel'});main.append(drill,lvBox);
-  let S=null,timer=null,kb=null,info=null,ctrl=null,sel=new Set();const L=()=>CSLV[st.lv-1];const unlocked=n=>st.all||n===1||(st.stars[n-1]||0)>0;
+  let S=null,timer=null,kb=null,info=null,ctrl=null,sel=new Set();const L=()=>CSLV[st.lv-1];const unlocked=n=>st.all||n===1||(SK()[n-1]||0)>0;
+  const MODES=[['play','이름 보고 건반 누르기'],['name','건반 보고 이름 맞히기']];
   function renderLevels(){lvBox.innerHTML='';
+    lvBox.append(el('div',{class:'cs-modes',role:'group','aria-label':'연습 방향'},...MODES.map(([k,t])=>el('button',{class:'btn'+(st.mode===k?' primary':''),'aria-pressed':String(st.mode===k),onclick:()=>{if(st.mode===k)return;st.mode=k;save();S=null;clearTimeout(timer);renderLevels();renderDrill()}},t))));
     lvBox.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},'레벨'),el('span',{class:'note'},`레벨당 ${CS_LEN}문제 · 80% 이상이면 다음 레벨`)));
     const g=el('div',{class:'lv-grid'});
-    CSLV.forEach((lv,i)=>{const n=i+1,s=st.stars[n]||0,open=unlocked(n);
+    CSLV.forEach((lv,i)=>{const n=i+1,s=SK()[n]||0,open=unlocked(n);
       g.append(el('button',{class:'lv'+(st.lv===n?' on':''),disabled:!open,'aria-pressed':String(st.lv===n),onclick:()=>{st.lv=n;save();S=null;clearTimeout(timer);renderLevels();renderDrill()}},
         el('span',{class:'lv-n'},open?'Lv.'+n:'🔒 '+n),el('b',{},lv.t),el('span',{class:'lv-d'},lv.d),el('span',{class:'lv-s','aria-label':`별 ${s}개`},'★'.repeat(s)+'☆'.repeat(3-s))))});
     lvBox.append(g,el('div',{class:'row'},tog('모든 레벨 열기',st.all,()=>{st.all=!st.all;save();renderLevels()})),
       el('p',{class:'note'},'코드 이름이 낯설면 ',el('a',{href:'#learn-chordsym'},'16. 코드 이름 읽기'),' 레슨을 먼저 보세요.'))}
   function newSession(){S={n:0,c:0,q:null,done:false,result:null,miss:{}};nextQ()}
-  function nextQ(){S.q=csQ(st.lv-1);S.done=false;sel=new Set();renderDrill()}
+  function nextQ(){S.q=csQ(st.lv-1);if(st.mode==='name')S.q.opts=csOpts(st.lv-1,S.q);S.done=false;sel=new Set();renderDrill();if(st.mode==='name')setTimeout(()=>playSet(csVoice(S.q)),250)}
   const playSet=a=>{if(a.length)playEvents([{at:0,dur:1.4,notes:[...a].sort((x,y)=>x-y),vel:.75}])};
-  function press(m){if(!S||!S.q||S.result)return;if(S.done){playEvents([{at:0,dur:.6,notes:[m],vel:.8}]);return}
+  function press(m){if(!S||!S.q||S.result)return;if(S.done||st.mode==='name'){playEvents([{at:0,dur:.6,notes:[m],vel:.8}]);return}
     if(sel.has(m)){sel.delete(m);kb.unmark(m,'sel')}else{sel.add(m);kb.mark(m,'sel');playEvents([{at:0,dur:.6,notes:[m],vel:.8}])}updInfo()}
   function check(){if(!S||S.done||!sel.size)return;const g=csGrade(S.q,[...sel]);S.done=true;S.n++;if(g.ok)S.c++;else S.miss[S.q.qk]=(S.miss[S.q.qk]||0)+1;logAct('theory');
     kb.clear();const ans=csVoice(S.q);const low=Math.min(...sel);sel.forEach(m=>kb.mark(m,S.q.pcs.includes(m%12)&&(g.bassOk||m!==low)?'good':'bad'));
@@ -1280,7 +1295,14 @@ view('chordsym','코드 이름 읽기 연습',main=>{
     ctrl.innerHTML='';ctrl.append(el('button',{class:'btn primary',onclick:next},S.n>=CS_LEN?'결과 보기':'다음 문제'),el('button',{class:'btn',onclick:()=>playSet(ans)},'▶ 정답 소리'));
     playSet(ans);if(g.ok&&S.n<CS_LEN)timer=setTimeout(()=>{if(S&&S.done&&!S.result)next()},1600);
     drill.querySelector('.score').replaceWith(scoreEl())}
-  function next(){clearTimeout(timer);if(!S)return;if(S.n>=CS_LEN){const p=S.c/S.n,stars=p>=1?3:p>=.9?2:p>=.8?1:0;if(stars>(st.stars[st.lv]||0)){st.stars[st.lv]=stars;save()}S.result={p,stars};renderLevels();renderDrill();return}nextQ()}
+  function pickName(o,btn,grid){if(!S||S.done)return;const ok=o===S.q;S.done=true;S.n++;if(ok)S.c++;else S.miss[S.q.qk]=(S.miss[S.q.qk]||0)+1;logAct('theory');
+    grid.querySelectorAll('button').forEach((b,j)=>{b.disabled=true;if(S.q.opts[j]===S.q)b.classList.add('good');else if(b===btn)b.classList.add('bad')});
+    const names=S.q.notes.map(n=>csName(n,true)).join(' ');
+    info.className='feedback '+(ok?'good':'bad');info.textContent=ok?`정답! ${S.q.sym} = ${names}`:`정답은 ${S.q.sym} (${names}). 고른 ${o.sym}는 ${o.notes.map(n=>csName(n,true)).join(' ')}${o.bass!=null?', 맨 아래 '+csName(o.notes[o.bj],true):''}이에요.`;
+    ctrl.innerHTML='';ctrl.append(...[el('button',{class:'btn primary',onclick:next},S.n>=CS_LEN?'결과 보기':'다음 문제'),el('button',{class:'btn',onclick:()=>playSet(csVoice(S.q))},'▶ 다시 듣기'),!ok?el('button',{class:'btn',onclick:()=>playSet(csVoice(o))},'▶ 고른 코드 소리'):null].filter(Boolean));
+    if(ok&&S.n<CS_LEN)timer=setTimeout(()=>{if(S&&S.done&&!S.result)next()},1500);
+    drill.querySelector('.score').replaceWith(scoreEl())}
+  function next(){clearTimeout(timer);if(!S)return;if(S.n>=CS_LEN){const p=S.c/S.n,stars=p>=1?3:p>=.9?2:p>=.8?1:0;if(stars>(SK()[st.lv]||0)){SK()[st.lv]=stars;save()}S.result={p,stars};renderLevels();renderDrill();return}nextQ()}
   const scoreEl=()=>el('div',{class:'score'},el('span',{},'정답 ',el('b',{},`${S.c}/${S.n}`)),el('span',{},'정답률 ',el('b',{},(S.n?Math.round(S.c/S.n*100):0)+'%')));
   function updInfo(){if(S.done)return;const n=S.q.notes.length;info.className='note';
     info.textContent=sel.size?`${sel.size}개 골랐어요 (이 코드는 ${n}음). 다 골랐으면 확인을 눌러요.`:`이 코드는 음 ${n}개예요. 건반을 눌러 고르고, 다시 누르면 빠져요.`;
@@ -1288,14 +1310,20 @@ view('chordsym','코드 이름 읽기 연습',main=>{
   const QN={maj:'장3화음',m:'단3화음',dim:'감3화음',aug:'증3화음',maj7:'메이저7',dom7:'도미넌트7',m7:'마이너7',m7b5:'하프디미니시',dim7:'디미니시7',mM7:'마이너 메이저7',six:'6화음',m6:'마이너6',sus4:'sus4',sus2:'sus2',sus47:'7sus4',add9:'add9',dom9:'9',maj9:'maj9'};
   function renderDrill(){drill.innerHTML='';const lv=L(),n=st.lv;
     drill.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},`Lv.${n} ${lv.t}`),S&&!S.result?el('span',{class:'note'},`${Math.min(S.n+(S.done?0:1),CS_LEN)} / ${CS_LEN}`):null));
-    if(!S){drill.append(el('p',{class:'note'},`${lv.d}. 코드 이름을 보고 구성음을 건반에서 모두 고른 뒤 확인을 눌러요. 고를 때마다 소리가 나고, 채점 뒤에는 정답 화음을 들려줘요.`),
+    if(!S){drill.append(el('p',{class:'note'},st.mode==='name'?`${lv.d}. 건반에 표시된 화음을 보고(소리도 함께 나와요) 맞는 코드 이름을 4개 중에서 골라요. 슬래시 코드 레벨에서는 맨 아래 음도 봐야 해요.`:`${lv.d}. 코드 이름을 보고 구성음을 건반에서 모두 고른 뒤 확인을 눌러요. 고를 때마다 소리가 나고, 채점 뒤에는 정답 화음을 들려줘요.`),
       el('div',{class:'row'},el('button',{class:'btn primary big',onclick:newSession},'▶ 시작')));return}
     if(S.result){const{p,stars}=S.result;const weak=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>QN[k]);
       drill.append(el('div',{class:'result-big'},el('b',{},Math.round(p*100)+'%'),el('span',{class:'lv-s big'},'★'.repeat(stars)+'☆'.repeat(3-stars))),
       el('p',{},stars?(n<CSLV.length?`통과! Lv.${n+1}이 열렸어요.`:'마지막 레벨까지 통과했어요!'):'80% 이상이면 통과예요. 한 번 더 해 볼까요?'),
       weak.length?el('p',{class:'note'},'자주 틀린 코드: '+weak.join(', ')+'. 레슨 표를 한 번 더 보고 다시 해 보세요.'):null,
-      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`코드 이름 읽기 Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),stars&&n<CSLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
+      el('div',{class:'row'},el('button',{class:'btn',onclick:newSession},'다시 하기'),shareBtn(`코드 이름 ${st.mode==='name'?'맞히기':'읽기'} Lv.${n} ${lv.t}: ${Math.round(p*100)}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)}`),stars&&n<CSLV.length?el('button',{class:'btn primary',onclick:()=>{st.lv++;save();renderLevels();newSession()}},'다음 레벨 →'):null));return}
     drill.append(el('div',{class:'prog'},el('i',{style:`width:${S.n/CS_LEN*100}%`})));
+    if(st.mode==='name'){kb=pianoKeys(press,CS_LO,CS_HI);const v=csVoice(S.q);v.forEach(m=>kb.mark(m,'sel'));
+      kb.el.setAttribute('aria-label','화면 건반: '+v.map(kbName).join(', ')+' (낮은 음부터)');
+      info=el('p',{class:'note',role:'status'},'이 화음의 코드 이름은? 맨 아래 음부터 '+v.map(kbName).join(' · '));
+      const grid=el('div',{class:'answers cs-opts'});S.q.opts.forEach(o=>{const b=el('button',{class:'ans',onclick:()=>pickName(o,b,grid)},el('b',{},o.sym));grid.append(b)});
+      ctrl=el('div',{class:'row'},el('button',{class:'btn',onclick:()=>playSet(v)},'▶ 다시 듣기'));
+      drill.append(el('div',{class:'pkbd-scroll'},kb.el),info,grid,ctrl,scoreEl());return}
     drill.append(el('p',{class:'cs-sym','aria-label':'코드 이름 '+S.q.sym},S.q.sym));
     kb=pianoKeys(press,CS_LO,CS_HI);
     info=el('p',{class:'note',role:'status'});ctrl=el('div',{class:'row'},
@@ -1303,7 +1331,7 @@ view('chordsym','코드 이름 읽기 연습',main=>{
       el('button',{class:'btn',onclick:()=>playSet(sel)},'▶ 고른 음 듣기'),
       el('button',{class:'btn',onclick:()=>{sel.forEach(m=>kb.unmark(m,'sel'));sel=new Set();updInfo()}},'모두 지우기'));
     drill.append(el('div',{class:'pkbd-scroll'},kb.el),info,ctrl,scoreEl());updInfo()}
-  const onKey=e=>{if(!S||S.result||e.target.closest('.pk'))return;if(e.key==='Enter'){e.preventDefault();S.done?next():check()}};
+  const onKey=e=>{if(!S||S.result||e.target.closest('.pk'))return;if(st.mode==='name'&&!S.done&&/^[1-4]$/.test(e.key)){const b=drill.querySelectorAll('.cs-opts .ans')[+e.key-1];if(b)b.click();return}if(e.key==='Enter'){e.preventDefault();S.done?next():(st.mode==='play'&&check())}};
   document.addEventListener('keydown',onKey);renderLevels();renderDrill();
   return()=>{document.removeEventListener('keydown',onKey);clearTimeout(timer)}});
 
