@@ -258,7 +258,7 @@ function drawScore(box,opts){
       new VF.Formatter().joinVoices([voice]).format([voice],st.getNoteEndX()-st.getNoteStartX()-12);
       voice.draw(c,st);beams.forEach(b=>b.setContext(c).draw());tuplets.forEach(t=>t.setContext(c).draw());x+=w;});}
 }
-function keyWidth(k){const n={C:0,Am:0,G:1,Em:1,F:1,Dm:1,D:2,Bm:2,Bb:2,Gm:2,A:3,'F#m':3,Eb:3,Cm:3,E:4,Ab:4}[k];return (n||0)*11}
+function keyWidth(k){const n={C:0,Am:0,G:1,Em:1,F:1,Dm:1,D:2,Bm:2,Bb:2,Gm:2,A:3,'F#m':3,Eb:3,Cm:3,E:4,Ab:4,B:5,Db:5}[k];return (n||0)*11}
 // spell a MIDI note with a given letter (0=C..6=B) → vexflow key + accidental name
 const LETTERS=['c','d','e','f','g','a','b'],NAT=[0,2,4,5,7,9,11];
 function spell(midi,letter){let diff=((midi-NAT[letter])%12+12)%12;if(diff>6)diff-=12;const oct=Math.floor((midi-diff)/12)-1;
@@ -316,6 +316,7 @@ const wrap=el('div',{class:'ear',html:`<nav class="tabs" role="tablist" id="tabs
     </div>
     <div class="kbd-wrap" tabindex="0" role="region" aria-label="연주된 음 건반 그림"><svg class="kbd" id="kbd" viewBox="0 0 700 90" aria-hidden="true"></svg></div>
     <div class="prg-steps" id="prgsteps" hidden></div>
+    <div class="mel-cmp" id="melcmp" hidden></div>
     <div class="score" id="score"></div>
   </section>
   <section class="panel" id="stats" hidden></section>
@@ -459,7 +460,10 @@ function gen(){
     const notes=seq.map(d=>tonic+SC[d]);const ev=[{at:0,dur:1.1,notes:[tonic-12,tonic,tonic+4,tonic+7],vel:.6}];
     notes.forEach((n,i)=>ev.push({at:1.5+i*.6,dur:.75,notes:[n]}));
     const SOL=lang==='ko'?['도','레','미','파','솔','라','시','도↑']:['Do','Re','Mi','Fa','Sol','La','Ti','Do↑'];const NUM=['1','2','3','4','5','6','7','8'];
-    return {key:'mel',seq,ans:seq.slice(1).map(String),choices:SOL.map((x,i)=>({id:String(i),ko:x,en:NUM[i]})),ev,notes,
+    // a guess id → MIDI: scale degree, or 'c'+semitones for an off-scale key (keyboard input keeps the pressed octave)
+    const g2m=(g,i)=>Q&&Q.kres&&Q.kres[i]!=null?Q.kres[i]:g[0]==='c'?tonic+(+g.slice(1)):tonic+SC[+g];
+    const melEv=ns=>[{at:0,dur:1.1,notes:[tonic-12,tonic,tonic+4,tonic+7],vel:.6},...ns.map((n,i)=>({at:1.5+i*.6,dur:.75,notes:[n]}))];
+    return {key:'mel',tonic,g2m,alt:g=>melEv([tonic,...g.map((x,i)=>g2m(x,i))]),seq,ans:seq.slice(1).map(String),choices:SOL.map((x,i)=>({id:String(i),ko:x,en:NUM[i]})),ev,notes,
       sub:t('subM'),multi:true,pos:0,res:[],kp:'mel:',first:'0',lab:c=>c[0]==='c'?(lang==='ko'?'음계 밖 음':'Non-scale'):SOL[+c],eachNotes:p=>[notes[Math.min(p+1,notes.length-1)]]};}
   if(m==='prg'){const set=prgSet(),P=PSETS[set],sev=P.sev;const key=rnd(0,11);const tonic=48+key; // bass octave
     const seq=prgSeq(set);
@@ -544,6 +548,7 @@ function renderQ(){
   const canCmp=!!(Q&&answered&&Q.mine!=null&&Q.alt);$('cmp').hidden=$('mine').hidden=!canCmp;$('cmp').textContent=t('cmp');$('mine').textContent=t('mine');
   $('cmp').onclick=playCmp;$('mine').onclick=playMine;
   if(finished){$('next').textContent=t('again');$('each').hidden=true}
+  $('melcmp').hidden=!(answered&&Q&&cfg.mode==='mel');if(answered&&Q&&cfg.mode==='mel')melCompare();
   if(answered&&Q&&cfg.mode==='prg'&&Q.ev){prgSteps()}else{$('prgsteps').hidden=true;drawKbd(answered&&Q?Q.notes:[])}
   $('score').innerHTML=`<span>${t('cnt')} <b>${sess.n}${cfg.len?' / '+cfg.len:''}</b></span><span>${t('acc')} <b>${sess.n?Math.round(sess.c/sess.n*100):0}%</b></span><span>${t('streak')} <b>${streak}</b></span>`;}
 // after a progression answer: step through each chord on the keyboard (voicing + bass line)
@@ -556,6 +561,27 @@ function prgChord(id){const d=PCH[id],P=PSETS[Q.set];const iv=(P.sev&&d.sev?d.se
   const tl=LET.indexOf(tn[0]),rl=tl+STEP[d.r],rpc=(Q.tk+d.r)%12;return{root:spellPc(rl,rpc),rl,rpc,iv,name:spellPc(rl,rpc)+(QSUF[iv.join(',')]??'')}}
 function prgAbs(id){return prgChord(id).name}
 function prgNote(id,m){const c=prgChord(id);const k=c.iv.indexOf(((m-c.rpc)%12+12)%12);return(k<0?NAMES[m%12]:spellPc(c.rl+[0,2,4,6][k],m%12))+(Math.floor(m/12)-1)}
+// melody dictation: after the answer, the correct melody on a staff (missed notes blue) and, if any miss, the learner's version under it (wrong notes red)
+const MEL_KEYS={7:['G',4],8:['Ab',5],9:['A',5],10:['Bb',6],11:['B',6],0:['C',0],1:['Db',1],2:['D',1]};
+const MEL_BLUE='#2E47C9',MEL_RED='#B5352F';
+function melSpell(m,tonic){const[,tl]=MEL_KEYS[tonic%12];const rel=((m-tonic)%12+12)%12;const SC=[0,2,4,5,7,9,11];let d=SC.indexOf(rel);
+  if(d<0){ // off-scale: usual ♯1 ♭3 ♯4 ♭6 ♭7, but take the other neighbour when that avoids a double or a ♭/♯ on a white key
+    const pref={1:0,3:2,6:3,8:5,10:6}[rel],alt=SC.indexOf(rel-1)===pref?SC.indexOf(rel+1):SC.indexOf(rel-1);
+    const score=k=>{const a=k.split('/')[0].slice(1);return a.length>1?3:/^(cb|fb|e#|b#)/.test(k)?2:0};
+    const kp=spell(m,(tl+pref)%7).key,ka=spell(m,(tl+alt)%7).key;return score(ka)<score(kp)?ka:kp}
+  return spell(m,(tl+d)%7).key}
+function melStaff(box,notes,hl,tonic){const key=MEL_KEYS[tonic%12][0];
+  requestAnimationFrame(()=>drawScore(box,{clef:'treble',key,time:[4,4],notes:notes.map(m=>({keys:[melSpell(m,tonic)],d:'q'})),highlight:hl,lineH:110,minMeasure:170}))}
+function melCompare(){const box=$('melcmp'),ko=lang==='ko';box.innerHTML='';const tn=Q.tonic,ans=Q.notes;
+  const mine=[tn,...Q.res.map((r,i)=>Q.g2m(r.g,i))];const miss=Q.res.map((r,i)=>r.ok?null:i+1).filter(x=>x!=null);
+  const hlA={},hlM={};miss.forEach(i=>{hlA[i]=MEL_BLUE;hlM[i]=MEL_RED});
+  const playN=ns=>playEvents(ns.map((n,i)=>({at:i*.6,dur:.75,notes:[n]})));
+  const pa=el('div',{class:'paper mel-paper',role:'img','aria-label':(ko?'정답 악보: ':'Answer: ')+Q.ans.map(Q.lab).join(' ')});
+  box.append(el('div',{class:'mc-row'},el('b',{},ko?'정답':'Answer'),el('button',{class:'btn',type:'button',onclick:()=>playN(ans)},ko?'▶ 정답 듣기':'▶ Play')),pa);melStaff(pa,ans,hlA,tn);
+  if(miss.length){const pm=el('div',{class:'paper mel-paper',role:'img','aria-label':(ko?'내 답 악보: ':'Your answer: ')+Q.res.map(r=>Q.lab(r.g)).join(' ')});
+    box.append(el('div',{class:'mc-row'},el('b',{},ko?'내 답':'Yours'),el('button',{class:'btn',type:'button',onclick:()=>playN(mine)},ko?'▶ 내 답 듣기':'▶ Play')),pm);melStaff(pm,mine,hlM,tn);
+    box.append(el('p',{class:'note'},el('span',{class:'mc-k blue'},ko?'파랑':'Blue'),ko?' 놓친 음의 정답, ':' correct note, ',el('span',{class:'mc-k red'},ko?'빨강':'Red'),ko?` 내가 고른 음. ${miss.length}곳이 달라요.`:` your pick. ${miss.length} differ.`))}
+  else box.append(el('p',{class:'note'},ko?'모두 맞혔어요. 악보로 한 번 더 읽어 보세요.':'All correct. Read it once more on the staff.'))}
 let prgTimers=[];
 function prgShow(i){if(!Q||!Q.ev||!Q.ev[i])return;Q.sel=i;const ns=Q.ev[i].notes;drawKbd(ns,ns[0]);
   document.querySelectorAll('#prgsteps .ps').forEach((b,j)=>{b.setAttribute('aria-pressed',j===i?'true':'false')});
@@ -580,7 +606,7 @@ function playCmp(){const m=mineEv();if(!m)return;const off=evEnd(Q.ev)+.9;playEv
 function answer(id,btn){if(!Q||answered)return;
   if(Q.multi){const ok=id===Q.ans[Q.pos];Q.res[Q.pos]={g:id,ok};rec(Q.kp+Q.ans[Q.pos],ok);Q.pos++;
     tally(Q.kp+Q.ans[Q.pos-1],ok);
-    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);if(!all&&cfg.mode==='prg')Q.mine=Q.res.map(r=>r.g);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
+    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);if(!all&&(cfg.mode==='prg'||cfg.mode==='mel'))Q.mine=Q.res.map(r=>r.g);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
       $('fb').textContent=all?t('good'):t('bad')+' '+Q.ans.map(Q.lab).join(' – ');$('fb').className='feedback '+(all?'good':'bad');}
     renderQ();return;}
   answered=true;const ok=id===Q.ans;if(!ok)Q.mine=id;rec(Q.key,ok);tally(Q.key,ok);sess.n++;if(ok){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
@@ -2113,7 +2139,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
