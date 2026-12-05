@@ -141,6 +141,7 @@ function route(){const id=PUB?(window.PAGE||'home'):(location.hash||'#home').sli
   if(curCleanup){try{curCleanup()}catch(e){}curCleanup=null}stopMic();stopAll();
   const main=$('main');main.innerHTML='';curView=id;
   if(!PUB)document.title=(v.title?v.title+' · ':'')+'윤주성 음악교실';
+  if(typeof markNewSeen==='function')markNewSeen(id);
   const r=v.render(main,id);if(typeof r==='function')curCleanup=r;
   document.querySelectorAll('[data-nav]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.nav===id||(id.startsWith(a.dataset.nav)&&a.dataset.nav!=='home'))));fixLinks();
   if(SHORTCUTS[id]&&!window.matchMedia('(hover:none)').matches)main.append(el('p',{class:'kbd-hint'},'키보드로도 할 수 있어요 · ',el('button',{class:'linkbtn',onclick:showKeys},el('kbd',{},'?'),' 단축키 보기')));
@@ -2108,16 +2109,28 @@ const ICON={ // simple line icons (24x24)
  inv:'<path d="M7 4v16M7 20l-3-3M7 20l3-3"/><path d="M17 20V4M17 4l-3 3M17 4l3 3"/>',
  melody:'<path d="M3 17l5-6 4 3 5-7 4 3"/><circle cx="8" cy="11" r="1.6"/><circle cx="12" cy="14" r="1.6"/><circle cx="17" cy="7" r="1.6"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-function card(href,icon,title,desc){return el('a',{class:'card',href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title),el('span',{class:'card-d'},desc))}
+function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1));
+  return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
 const NEWS=[['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
-function newsBand(){const now=Date.now(),seen=LS.get('mc_news_seen','');
-  const items=NEWS.filter(([d])=>now-new Date(d+'T00:00:00+09:00').getTime()<21*864e5&&d>seen).slice(0,3);if(!items.length)return null;
-  const box=el('section',{class:'news','aria-label':'새로 생긴 연습'},el('span',{class:'news-k'},'NEW'),
-    el('ul',{},...items.map(([d,v,t,s])=>el('li',{},el('a',{href:'#'+v},el('b',{},t),el('span',{},s))))),
-    el('button',{class:'news-x','aria-label':'새 소식 닫기',onclick:()=>{LS.set('mc_news_seen',NEWS[0][0]);box.remove()}},'✕'));return box}
+// "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
+const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
+function isNew(v){const e=NEWS.find(n=>n[1]===v);if(!e)return false;const a=newsAge(e[0]);return a>-864e5&&a<7*864e5&&!(LS.get('mc_new_'+v,'')>=e[0])}
+function markNewSeen(v){const e=NEWS.find(n=>n[1]===v);if(e&&newsAge(e[0])<7*864e5)LS.set('mc_new_'+v,e[0])}
+function newsBand(){const seen=LS.get('mc_news_seen','');
+  let items=NEWS.filter(([d])=>newsAge(d)<7*864e5&&d>seen),week=true;
+  if(!items.length){items=NEWS.filter(([d])=>newsAge(d)<21*864e5&&d>seen);week=false}
+  if(!items.length)return null;const fresh=items.filter(([,v])=>isNew(v)).length;
+  const md=d=>+d.slice(5,7)+'.'+ +d.slice(8,10);
+  const box=el('section',{class:'news','aria-labelledby':'news-h'},
+    el('div',{class:'news-top'},el('span',{class:'news-k'},'NEW'),el('div',{class:'news-tt'},el('h2',{id:'news-h',class:'news-h'},week?`이번 주 새로 생긴 것 ${items.length}개`:'최근 새로 생긴 것'),
+      fresh?el('span',{class:'news-c'},`아직 안 해 본 것 ${fresh}개`):null),
+      el('button',{class:'news-x','aria-label':'새 소식 닫기',onclick:()=>{LS.set('mc_news_seen',NEWS[0][0]);box.remove()}},'✕')),
+    el('ul',{id:'news-l'},...items.slice(0,6).map(([d,v,t,s],i)=>el('li',{class:isNew(v)?'unseen':'',hidden:i>=3},el('a',{href:'#'+v},el('time',{datetime:d},md(d)),el('b',{},t),el('span',{},s))))));
+  if(items.length>3){const more=el('button',{class:'linkbtn news-more','aria-expanded':'false','aria-controls':'news-l',onclick:()=>{box.querySelectorAll('li[hidden]').forEach(l=>l.hidden=false);more.remove();fixLinks(box)}},`${Math.min(items.length,6)-3}개 더 보기`);box.append(more)}
+  return box}
 view('home','',main=>{
   main.append(el('section',{class:'hero'},el('div',{class:'hero-in'},
     el('p',{class:'eyebrow'},'무료 음악 연습실 · Yoon Joosung Music Academy'),
