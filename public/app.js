@@ -1364,6 +1364,16 @@ function enhanceLesson(root,key){
 function lessonDone(key){const r=LS.get('mc_learn',{})[key];return r?Object.keys(r).length:0}
 view('learn','이론 레슨',main=>{
   main.append(pageHead('음악 이론 레슨','악보 읽기부터 코드 이름 읽기까지 16편을 순서대로. 레슨마다 악보 예시를 ▶로 들어 보고, 끝에서 확인 문제 3개를 풀어요.',['홈','#home']));
+  // progress over all lessons (a lesson counts once its 3 check questions are answered); finishing them all shows a share card
+  const total=LORDER.length,done=LORDER.filter(k=>lessonDone(k)>=3).length,nx=LORDER.find(k=>lessonDone(k)<3);
+  const pb=el('section',{class:'panel lesson-prog','aria-label':'레슨 진행'},
+    el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},done>=total?'🎉 '+total+'편 완주!':'내 진행'),el('span',{class:'lp-n'},el('b',{},String(done)),' / '+total+'편 완료')),
+    el('div',{class:'prog',role:'progressbar','aria-valuemin':'0','aria-valuemax':String(total),'aria-valuenow':String(done),'aria-label':`레슨 ${total}편 중 ${done}편 완료`},el('i',{style:`width:${done/total*100}%`})));
+  if(done>=total)pb.append(el('p',{},'악보 읽기부터 코드 이름까지 기초 이론을 모두 끝냈어요. 이제 ',el('a',{href:'#exam'},'모의 청음 시험'),'으로 귀까지 확인해 보세요.'),
+    el('div',{class:'row'},shareBtn(`무료 음악 이론 레슨 ${total}편을 완주했어요! 악보 읽기부터 코드 이름까지`,'https://music.yoonjoosung.com'+((window.PATHS&&PATHS.learn)||'/learn/'),'이론 레슨 완주 · 윤주성 음악교실')));
+  else pb.append(el('p',{class:'note'},done?'':'레슨 끝의 확인 문제 3개를 모두 풀면 완료로 표시돼요. ',
+    nx?el('a',{href:'#'+nx},(done?'이어서: ':'시작: ')+LESSONS[nx].h1+' →'):null));
+  main.append(pb);
   const list=el('div',{class:'lesson-list'});
   LORDER.forEach(k=>{const L=LESSONS[k],d=lessonDone(k);list.append(el('a',{class:'lesson',href:'#'+k},el('span',{class:'lesson-n'},String(L.n)),
     el('span',{class:'lesson-t'},el('b',{},L.h1.replace(/^\d+\.\s*/,'')),el('small',{},L.lead)),el('span',{class:'lesson-s'},d>=3?'✓ 완료':d?`${d}/3`:'')))});
