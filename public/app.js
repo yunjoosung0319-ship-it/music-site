@@ -2126,10 +2126,10 @@ view('metronome','메트로놈',main=>{
 const TUNINGS={chrom:{ko:'자동(모든 음)',s:[]},guitar:{ko:'기타',s:[['6번 E2',40],['5번 A2',45],['4번 D3',50],['3번 G3',55],['2번 B3',59],['1번 E4',64]]},
  bass:{ko:'베이스',fold:true,note:'베이스 낮은 줄은 마이크가 잘 못 잡아서, 한 옥타브 위 소리(배음)로도 맞춰 줘요.',s:[['4번 E1',28],['3번 A1',33],['2번 D2',38],['1번 G2',43]]},uke:{ko:'우쿨렐레',s:[['4번 G4',67],['3번 C4',60],['2번 E4',64],['1번 A4',69]]},
  violin:{ko:'바이올린',s:[['G3',55],['D4',62],['A4',69],['E5',76]]},cello:{ko:'첼로',s:[['C2',36],['G2',43],['D3',50],['A3',57]]}};
-view('tuner','튜너',main=>{
-  const st=Object.assign({a4:440,names:'en',inst:'chrom'},LS.get('mc_tuner',{}));if(!TUNINGS[st.inst])st.inst='chrom';st.a4=Math.max(415,Math.min(466,st.a4|0||440));const save=()=>LS.set('mc_tuner',st);
+function tunerView(main,fixed){
+  const st=Object.assign({a4:440,names:'en',inst:'chrom'},LS.get('mc_tuner',{}));if(fixed)st.inst=fixed;if(!TUNINGS[st.inst])st.inst='chrom';st.a4=Math.max(415,Math.min(466,st.a4|0||440));const save=()=>LS.set('mc_tuner',st);
   let on=false,smooth=null,refNodes=null,hist=[],lastT=0,fade=0;
-  main.append(pageHead('튜너','마이크로 소리를 듣고 음 높이를 알려줘요. 악기를 고르면 가장 가까운 줄을 찾아 맞춰 줘요.',null));
+  main.append(fixed?pageHead(TUNINGS[fixed].ko+' 튜너',`마이크를 켜고 줄을 하나씩 튕기면 가장 가까운 줄을 찾아 높은지 낮은지 알려 줘요. 표준 튜닝: ${TUNINGS[fixed].s.map(x=>x[0].split(' ').pop()).join(' ')}`,['튜너','#tuner']):pageHead('튜너','마이크로 소리를 듣고 음 높이를 알려줘요. 악기를 고르면 가장 가까운 줄을 찾아 맞춰 줘요.',null));
   const p=el('div',{class:'panel tuner'});main.append(p);
   const target=el('div',{class:'t-target'},''),note=el('div',{class:'t-note','aria-live':'polite'},'–'),hz=el('div',{class:'note'},'마이크를 켜 주세요'),needle=el('div',{class:'needle'});
   const meter=el('div',{class:'meter'},el('div',{class:'scale',html:'<span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span>'}),el('div',{class:'track'},el('div',{class:'zone'}),needle));
@@ -2175,7 +2175,9 @@ view('tuner','튜너',main=>{
   window.__TUNER=f=>show(f);
   drawOpts();drawStrings();
   return()=>{off();stopRef();delete window.__TUNER};
-});
+}
+view('tuner','튜너',main=>tunerView(main));
+[['guitar','기타'],['uke','우쿨렐레'],['violin','바이올린'],['bass','베이스'],['cello','첼로']].forEach(([k,n])=>view('tuner-'+k,n+' 튜너',main=>tunerView(main,k)));
 
 // ===== pages: home, practice hub, genres, terms, about =====
 const ICON={ // simple line icons (24x24)
@@ -2206,7 +2208,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 줄 자동 인식, 바늘 덜 흔들림'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
