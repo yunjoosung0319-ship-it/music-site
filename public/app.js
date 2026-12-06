@@ -1928,9 +1928,9 @@ function genSing(level,num,clef){const L=SLV[level];const rng=seeded(level*7919+
   return genSing(level,num+1000,clef);}
 
 view('sing','시창',main=>{
-  const st=Object.assign({level:1,num:1,bpm:72,clef:'treble',lyr:'none'},LS.get('mc_sing',{}));const save=()=>LS.set('mc_sing',st);
+  const st=Object.assign({level:1,num:1,bpm:72,clef:'treble',lyr:'none',accv:'m',guide:'off'},LS.get('mc_sing',{}));const save=()=>LS.set('mc_sing',st);
   const done=LS.get('mc_sing_done',{});
-  let ex=null,micOn=false,target=0,hold=0,hl={},live=null;
+  let ex=null,micOn=false,target=0,hold=0,hl={},live=null,accOn=false,accT=[];
   main.append(pageHead('시창','악보를 보고 노래해 보세요. 레벨마다 문제 100개가 있고, 같은 번호는 언제나 같은 문제예요.',['연습문제','#practice']));
   const ctl=el('div',{class:'panel'}),stage=el('div',{class:'panel'});main.append(ctl,stage);
   function controls(){ctl.innerHTML='';
@@ -1938,8 +1938,10 @@ view('sing','시창',main=>{
     ctl.append(el('p',{class:'note'},SLV[st.level].desc));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'음자리표'),seg([['treble','높은음자리'],['bass','낮은음자리']],st.clef,v=>{st.clef=v;save();controls();load()})));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'계이름 표시'),seg([['none','숨기기'],['move','이동도'],['fixed','고정도']],st.lyr,v=>{st.lyr=v;save();controls();draw()})));
-    ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'빠르기'),seg([[60,'♩=60'],[72,'♩=72'],[90,'♩=90'],[108,'♩=108']],st.bpm,v=>{st.bpm=v;save();controls()})));}
-  function load(){stopMicMode();ex=genSing(st.level,st.num,st.clef);hl={};target=0;render()}
+    ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'빠르기'),seg([[60,'♩=60'],[72,'♩=72'],[90,'♩=90'],[108,'♩=108']],st.bpm,v=>{st.bpm=v;save();controls()})));
+    ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'반주 음량'),seg([['s','작게'],['m','보통'],['l','크게']],st.accv,v=>{st.accv=v;save();controls()})));
+    ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'가이드 멜로디'),seg([['off','끄기'],['on','켜기']],st.guide,v=>{st.guide=v;save();controls()})));}
+  function load(){stopAcc();stopMicMode();ex=genSing(st.level,st.num,st.clef);hl={};target=0;render()}
   const lyricOf=n=>st.lyr==='move'?(n.chrom?SOLF[n.deg]+'♯':SOLF[n.deg]):st.lyr==='fixed'?PC_KO[((n.midi%12)+12)%12].replace('♯','#').replace('♭','b'):'';
   function draw(){const paper=$('sing-paper');if(!paper)return;drawScore(paper,{clef:st.clef,key:ex.key,time:ex.time,notes:ex.notes.map(n=>({...n,lyric:lyricOf(n)})),highlight:hl,lineH:st.lyr==='none'?110:130,minMeasure:140})}
   function render(){stage.innerHTML='';const doneN=Object.keys(done).filter(k=>k.startsWith(st.level+':')).length;
@@ -1950,18 +1952,44 @@ view('sing','시창',main=>{
     stage.append(el('div',{class:'paper big',id:'sing-paper'}));
     stage.append(el('div',{class:'row'},
       el('button',{class:'btn primary',onclick:playStart},'시작음 듣기'),
+      el('button',{class:'btn',onclick:()=>accOn?stopAcc():playAcc(),id:'accbtn','aria-pressed':String(accOn)},accOn?'■ 반주 멈추기':'🎹 반주로 부르기'),
       el('button',{class:'btn',onclick:playAll},'정답 듣기'),
       el('button',{class:'btn',onclick:()=>micOn?stopMicMode():startMicMode(),id:'micbtn'},micOn?'노래 확인 끄기':'🎤 노래로 확인'),
       el('button',{class:'btn',onclick:()=>{done[st.level+':'+st.num]=1;logAct('sing');LS.set('mc_sing_done',done);if(st.num<100)st.num++;save();load()}},'다 불렀어요 → 다음')));
     live=el('div',{class:'live',hidden:!micOn});stage.append(live);
-    stage.append(el('p',{class:'note'},'순서: ① 시작음 듣기로 조성과 첫 음을 잡고 ② 박자를 세며 노래하고 ③ 정답 듣기로 확인하세요. 마이크 확인은 옥타브가 달라도 같은 음이면 맞게 처리해요.'));
+    stage.append(el('p',{class:'note'},'순서: ① 시작음 듣기로 조성과 첫 음을 잡고 ② 반주로 부르기(한 마디 세고 시작, 지금 부를 음이 파랗게 표시돼요)로 노래하고 ③ 정답 듣기로 확인하세요. 마이크 확인은 옥타브가 달라도 같은 음이면 맞게 처리해요.'));
     requestAnimationFrame(draw);}
-  function playStart(){const t=ex.tonic;const I=ex.minor?[t-12,t,t+3,t+7]:[t-12,t,t+4,t+7];const V=ex.minor?[t-17,t-1,t+2,t+7]:[t-17,t-1,t+2,t+7];
+  function playStart(){stopAcc();const t=ex.tonic;const I=ex.minor?[t-12,t,t+3,t+7]:[t-12,t,t+4,t+7];const V=ex.minor?[t-17,t-1,t+2,t+7]:[t-17,t-1,t+2,t+7];
     playEvents([{at:0,dur:.9,notes:I,vel:.6},{at:.9,dur:.9,notes:V,vel:.6},{at:1.8,dur:1.2,notes:I,vel:.6},{at:3.3,dur:1.4,notes:[ex.notes[0].midi]}])}
-  function playAll(){const spb=60/st.bpm;const unit=ex.time[1]===8?1.5:1;const beats=ex.time[1]===8?ex.time[0]/3:ex.time[0];
+  function playAll(){stopAcc();const spb=60/st.bpm;const unit=ex.time[1]===8?1.5:1;const beats=ex.time[1]===8?ex.time[0]/3:ex.time[0];
     const clicks=[];for(let i=0;i<beats;i++)clicks.push({at:i*spb,accent:i===0});let t=beats*spb;const ev=[];
     for(const n of ex.notes){const len=beatsOf(n)/unit*spb;if(!n.rest)ev.push({at:t,dur:len*.95,notes:[n.midi],vel:.8});t+=len}
     playEvents(ev,clicks)}
+  // ---- accompaniment: one bar count-in, then I/IV/V (minor i/iv/V; major also ii/vi) chosen per half bar from the melody's own notes,
+  // soft beat clicks, optional guide melody; the note to sing is highlighted as it goes ----
+  const ACC_VOL={s:.22,m:.38,l:.58};
+  function harmonize(){const unit=ex.time[1]===8?1.5:1,bar=ex.time[0]*4/ex.time[1],segL=ex.time[0]===3&&ex.time[1]===4?bar:bar/2;
+    const sc=ex.minor?{I:[0,3,7],IV:[5,8,0],V:[7,11,2]}:{I:[0,4,7],IV:[5,9,0],V:[7,11,2],vi:[9,0,4],ii:[2,5,9]};const rootOf={I:0,IV:5,V:7,vi:9,ii:2};
+    const tp=((ex.tonic%12)+12)%12;let b=0;const notes=ex.notes.map(n=>{const o={n,at:b,len:beatsOf(n)};b+=o.len;return o});const total=b;const segs=[];
+    for(let s0=0;s0<total-1e-6;s0+=segL){const inSeg=notes.filter(o=>!o.n.rest&&o.at<s0+segL-1e-6&&o.at+o.len>s0+1e-6);segs.push({at:s0,len:Math.min(segL,total-s0),inSeg})}
+    segs.forEach((sg,i)=>{let best='I',bs=-1e9;const last=i===segs.length-1,pen=i===segs.length-2;
+      for(const[k,pcs]of Object.entries(sc)){let v=0;sg.inSeg.forEach((o,j)=>{const pc=((o.n.midi-tp)%12+12)%12;const w=Math.min(o.len,segL)*(Math.abs(o.at-sg.at)<1e-6?1.6:1);v+=pcs.includes(pc)?w:-.6*w});
+        if(k==='I')v+=.15;if(k==='ii'||k==='vi')v-=.25;if(pen&&k==='V')v+=.4;if(i>0&&segs[i-1].ch===k)v-=.05;if(v>bs){bs=v;best=k}}
+      sg.ch=last?'I':best;sg.root=rootOf[sg.ch];sg.pcs=sc[sg.ch]});
+    return{segs,unit,total}}
+  function stopAcc(){accT.forEach(clearTimeout);accT=[];if(accOn){accOn=false;stopAll();hl={};if(ex)draw()}const b=$('accbtn');if(b){b.textContent='🎹 반주로 부르기';b.setAttribute('aria-pressed','false')}}
+  async function playAcc(){if(micOn)stopMicMode();stopAcc();accOn=true;const b0=$('accbtn');if(b0){b0.textContent='■ 반주 멈추기';b0.setAttribute('aria-pressed','true')}
+    const{segs,unit,total}=harmonize();const spb=60/st.bpm,sec=x=>x/unit*spb;const beatsBar=ex.time[1]===8?ex.time[0]/3:ex.time[0];const lead=beatsBar*spb;
+    const vol=ACC_VOL[st.accv]||.38,tn=ex.tonic;const lowT=st.clef==='bass'?tn+12:tn-12; // chords an octave under the melody's tonic (above it for bass clef, so they stay clear)
+    const ev=[],clicks=[];for(let i=0;i<beatsBar;i++)clicks.push({at:i*spb,accent:i===0});
+    const beatQ=ex.time[1]===8?1.5:1;for(let x=0;x<total-1e-6;x+=beatQ)clicks.push({at:lead+sec(x),accent:Math.abs(x%(ex.time[0]*4/ex.time[1]))<1e-6,vol:.35});
+    segs.forEach(sg=>{const root=lowT+sg.root-(sg.root>6?12:0);const chord=sg.pcs.map(pc=>{let m=lowT+((pc-((lowT%12)+12)%12)+12)%12;return m});
+      ev.push({at:lead+sec(sg.at),dur:sec(sg.len)*.97,notes:[root-12],vel:vol*1.1},{at:lead+sec(sg.at),dur:sec(sg.len)*.97,notes:chord,vel:vol})});
+    if(st.guide==='on'){let t=0;ex.notes.forEach(n=>{const l=beatsOf(n);if(!n.rest)ev.push({at:lead+sec(t),dur:sec(l)*.92,notes:[n.midi],vel:.55});t+=l})}
+    const t0=await playEvents(ev,clicks);if(!accOn)return;const wait=Math.max(0,(t0-ctx.currentTime)*1000);
+    let t=0;ex.notes.forEach((n,i)=>{const l=beatsOf(n);if(!n.rest)accT.push(setTimeout(()=>{if(!accOn)return;hl={[i]:'#2E47C9'};draw()},wait+(lead+sec(t))*1000));t+=l});
+    accT.push(setTimeout(()=>{if(!accOn)return;accOn=false;hl={};draw();const b=$('accbtn');if(b){b.textContent='🎹 반주로 부르기';b.setAttribute('aria-pressed','false')}},wait+(lead+sec(total)+.4)*1000))}
+  window.__SINGACC=()=>ex&&harmonize();
   // ---- singing check: live pitch graph (centre line = target note) + per-note result chips ----
   let trace=[],res=[],cents=[];
   function liveUI(){live.innerHTML='';live.append(el('div',{class:'live-txt',id:'live-txt','aria-live':'polite'}),
@@ -1985,7 +2013,7 @@ view('sing','시창',main=>{
     let worst=-1;res.forEach((v,i)=>{if(v!=null&&(worst<0||Math.abs(v)>Math.abs(res[worst])))worst=i});const wn=ex.notes[worst];
     live.append(el('div',{class:'pg-sum'},el('b',{},`평균 ${avg}센트 차이`),' · ',avg<=15?'아주 정확해요!':avg<=30?'좋아요. 조금만 더 다듬으면 돼요.':'음정이 조금 흔들려요. 시작음 듣기를 한 번 더 하고 천천히 불러 보세요.',
       worst>=0&&Math.abs(res[worst])>20?el('span',{},` 가장 어긋난 음: ${worst+1}번째 ${lyricOf(wn)||SOLF[wn.deg]} (${res[worst]>0?'+':''}${res[worst]}센트, ${res[worst]>0?'높게':'낮게'} 불렀어요)`):null))}
-  async function startMicMode(){try{target=0;while(ex.notes[target]&&ex.notes[target].rest)target++;hl={[target]:'#2E47C9'};micOn=true;trace=[];res=[];cents=[];hold=0;render();live.hidden=false;liveUI();
+  async function startMicMode(){stopAcc();try{target=0;while(ex.notes[target]&&ex.notes[target].rest)target++;hl={[target]:'#2E47C9'};micOn=true;trace=[];res=[];cents=[];hold=0;render();live.hidden=false;liveUI();
       await startMic(f=>{if(!micOn)return;const n=ex.notes[target];if(!n){return}
         if(f<0){setTxt(`목표: ${lyricOf(n)||SOLF[n.deg]} (${midiName(n.midi)}) · 소리를 내 주세요`);hold=Math.max(0,hold-1);graph();return}
         const m=69+12*Math.log2(f/440);const diff=((m-n.midi)%12+18)%12-6;const c=Math.round(diff*100);
@@ -2000,7 +2028,7 @@ view('sing','시창',main=>{
   function stopMicMode(keep){micOn=false;stopMic();const b=$('micbtn');if(b)b.textContent='🎤 노래로 확인';if(!keep&&live)live.hidden=true}
   controls();load();
   const onR=()=>draw();window.addEventListener('resize',onR);
-  return()=>{window.removeEventListener('resize',onR);micOn=false};
+  return()=>{window.removeEventListener('resize',onR);micOn=false;accT.forEach(clearTimeout);accT=[];accOn=false};
 });
 
 // ===== staff: note reading + basics =====
@@ -2139,7 +2167,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','sing','시창 반주로 부르기','한 마디 세고 화음 반주, 지금 부를 음 표시'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
