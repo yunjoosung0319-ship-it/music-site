@@ -2096,7 +2096,8 @@ function metroClick(when,lv,sub){if(lv<=0)return;// lv 3 strong, 2 medium, 1 nor
     g.gain.setValueAtTime(0,when);g.gain.linearRampToValueAtTime(v,when+.001);g.gain.exponentialRampToValueAtTime(.0005,when+(lv===3?.07:.05))}
   o.connect(f);f.connect(g);g.connect(master);o.start(when);o.stop(when+.08);}
 view('metronome','메트로놈',main=>{
-  const st=Object.assign({bpm:90,beats:4,sub:1,accent:true,lv:{},ramp:false,rStep:2,rEvery:4,rTo:140},LS.get('mc_metro',{}));const save=()=>LS.set('mc_metro',st);
+  const st=Object.assign({bpm:90,beats:4,sub:1,accent:true,lv:{},ramp:false,rStep:2,rEvery:4,rTo:140,gap:false,gOn:2,gOff:2,slots:[null,null,null]},LS.get('mc_metro',{}));
+  if(!Array.isArray(st.slots)||st.slots.length!==3)st.slots=[null,null,null];const save=()=>LS.set('mc_metro',st);
   if(!st.lv||typeof st.lv!=='object')st.lv={};
   const lvOf=n=>{const a=st.lv[n];if(Array.isArray(a)&&a.length===Math.max(1,n))return a;const P=METRO_PATS[n];return (st.accent===false?P[P.length-1]:P[0])[2].slice()};
   let running=false,nextT=0,beat=0,subI=0,timer=0,queue=[],raf=0,taps=[],wake=null,bars=0,fromBpm=0;
@@ -2105,14 +2106,15 @@ view('metronome','메트로놈',main=>{
   const TEMPO=[[40,'Grave'],[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[200,'Presto'],[999,'Prestissimo']];
   const tName=b=>{for(const[x,n]of TEMPO)if(b<x)return n;return'Prestissimo'};
   const bpmEl=el('div',{class:'bpm'}),nameEl=el('div',{class:'note'}),dots=el('div',{class:'dots',role:'group','aria-label':'박별 강세'});
-  const rampEl=el('p',{class:'m-ramp-st','aria-live':'polite'});
+  const rampEl=el('p',{class:'m-ramp-st','aria-live':'polite'}),gapEl=el('p',{class:'m-gap-st'});
   const slider=el('input',{type:'range',min:30,max:260,value:st.bpm,id:'bpm-range','aria-label':'빠르기'});
   slider.oninput=()=>setBpm(+slider.value);
   function setBpm(b){st.bpm=Math.max(30,Math.min(260,Math.round(b)));slider.value=st.bpm;bpmEl.textContent=st.bpm;nameEl.textContent=tName(st.bpm)+' · BPM'+(st.beats===6?' (점4분)':'');save()}
   const startBtn=el('button',{class:'btn primary big',onclick:()=>running?stop():start()},'시작');
   p.append(el('div',{class:'bpm-row'},el('button',{class:'round',onclick:()=>setBpm(st.bpm-1),'aria-label':'1 느리게'},'−'),el('div',{class:'bpm-box'},bpmEl,nameEl),el('button',{class:'round',onclick:()=>setBpm(st.bpm+1),'aria-label':'1 빠르게'},'+')),
-    slider,dots,el('p',{class:'m-dot-hint'},'동그라미를 누를 때마다 강세 → 중간 → 보통 → 쉼'),el('div',{class:'row center'},startBtn,el('button',{class:'btn big',onclick:tap},'탭으로 빠르기 재기')),rampEl);
+    slider,dots,el('p',{class:'m-dot-hint'},'동그라미를 누를 때마다 강세 → 중간 → 보통 → 쉼'),el('div',{class:'row center'},startBtn,el('button',{class:'btn big',onclick:tap},'탭으로 빠르기 재기')),rampEl,gapEl);
   const opts=el('div');p.append(opts);
+  const slotsEl=el('div',{class:'panel m-slots'});main.append(slotsEl);
   const n=()=>Math.max(1,st.beats);
   function drawOpts(){opts.innerHTML='';
     opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'박자'),seg([[2,'2/4'],[3,'3/4'],[4,'4/4'],[5,'5/4'],[6,'6/8'],[7,'7/8'],[1,'박 없음']],st.beats,v=>{st.beats=v;save();drawOpts();drawDots();setBpm(st.bpm)})));
@@ -2125,7 +2127,24 @@ view('metronome','메트로놈',main=>{
       to.onchange=()=>{st.rTo=Math.max(31,Math.min(260,Math.round(+to.value||st.rTo)));to.value=st.rTo;save();rampStatus()};
       opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'올리는 폭'),seg([[1,'+1'],[2,'+2'],[4,'+4'],[5,'+5']],st.rStep,v=>{st.rStep=v;save();drawOpts();rampStatus()})),
         el('div',{class:'ctl-row'},el('span',{class:'lbl'},'몇 마디마다'),seg([[1,'1'],[2,'2'],[4,'4'],[8,'8']],st.rEvery,v=>{st.rEvery=v;save();drawOpts();rampStatus()})),
-        el('div',{class:'ctl-row'},el('label',{class:'lbl',for:'ramp-to'},'목표 빠르기'),to,el('span',{class:'m-note'},'에 닿으면 멈춰요')))}}
+        el('div',{class:'ctl-row'},el('label',{class:'lbl',for:'ramp-to'},'목표 빠르기'),to,el('span',{class:'m-note'},'에 닿으면 멈춰요')))}
+    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'소리 빼기'),seg([[false,'끄기'],[true,'켜기']],st.gap,v=>{st.gap=v;save();drawOpts();gapStatus()})));
+    if(st.gap)opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'들리는 마디'),seg([[1,'1'],[2,'2'],[4,'4']],st.gOn,v=>{st.gOn=v;save();drawOpts();gapStatus()})),
+      el('div',{class:'ctl-row'},el('span',{class:'lbl'},'조용한 마디'),seg([[1,'1'],[2,'2'],[4,'4']],st.gOff,v=>{st.gOff=v;save();drawOpts();gapStatus()})));}
+  function gapStatus(muted){if(!st.gap){gapEl.textContent='';gapEl.classList.remove('mute');return}
+    if(!running){gapEl.textContent=`${st.gOn}마디 들리고 ${st.gOff}마디 조용해요. 조용할 때 속으로 박을 세고, 소리가 돌아올 때 맞는지 확인하세요.`;gapEl.classList.remove('mute');return}
+    gapEl.textContent=muted?'조용한 마디: 속으로 세세요':'들리는 마디';gapEl.classList.toggle('mute',!!muted)}
+  const desc=o=>`${o.bpm} · ${({1:'박 없음',6:'6/8',7:'7/8'})[o.beats]||o.beats+'/4'}${o.ramp?' · 점점 빠르게':''}${o.gap?' · 소리 빼기':''}`;
+  function drawSlots(){slotsEl.innerHTML='';slotsEl.append(el('h2',{class:'m-slots-h'},'내 설정 3칸'),el('p',{class:'m-note'},'곡마다 쓰는 빠르기·박자·강세를 저장해 두고 한 번에 불러오세요.'));
+    const KEYS=['bpm','beats','sub','ramp','rStep','rEvery','rTo','gap','gOn','gOff'];
+    st.slots.forEach((o,i)=>{const load=el('button',{class:'btn m-slot-load',disabled:o?null:'','aria-label':o?`${i+1}번 불러오기: ${desc(o)}`:`${i+1}번 비어 있음`},el('b',{},`${i+1}`),' ',o?desc(o):'비어 있음');
+      load.onclick=()=>{if(!o)return;KEYS.forEach(k=>{if(o[k]!==undefined)st[k]=o[k]});if(o.lv)st.lv[o.beats]=o.lv.slice();const was=running;if(was)stop();save();setBpm(st.bpm);drawOpts();drawDots();rampStatus();gapStatus();drawSlots();flash(`${i+1}번 설정을 불러왔어요`);if(was)start()};
+      const sv=el('button',{class:'btn','aria-label':`지금 설정을 ${i+1}번에 저장`},'저장');
+      sv.onclick=()=>{const o2={};KEYS.forEach(k=>o2[k]=st[k]);o2.lv=lvOf(n()).slice();st.slots[i]=o2;save();drawSlots();flash(`${i+1}번에 저장했어요`)};
+      slotsEl.append(el('div',{class:'m-slot'},load,sv))});
+    slotsEl.append(slotMsg)}
+  const slotMsg=el('p',{class:'m-note','aria-live':'polite'});let flashT=0;
+  function flash(t){slotMsg.textContent=t;clearTimeout(flashT);flashT=setTimeout(()=>slotMsg.textContent='',2500)}
   function rampStatus(msg){if(msg!==undefined){rampEl.textContent=msg;return}
     if(!st.ramp){rampEl.textContent='';return}
     if(!running){rampEl.textContent=`${st.rEvery}마디마다 +${st.rStep}, ${st.rTo}까지 올려요.`;return}
@@ -2135,22 +2154,22 @@ view('metronome','메트로놈',main=>{
       d.onclick=()=>{const a=lvOf(n());a[i]=a[i]===0?3:a[i]-1;st.lv[n()]=a;save();drawDots();drawOpts()};dots.append(d)})}
   function pulse(){const spb=60/st.bpm;return st.beats===6?spb/3:st.beats===7?spb/2:spb/st.sub}
   function schedule(){const ahead=.12;
-    while(nextT<ctx.currentTime+ahead){const isBeat=subI===0,L=lvOf(n());
-      if(isBeat){metroClick(nextT,n()===1?1:L[beat],false);queue.push({t:nextT,b:beat})}else metroClick(nextT,1,true);
+    while(nextT<ctx.currentTime+ahead){const isBeat=subI===0,L=lvOf(n());const muted=st.gap&&(bars%(st.gOn+st.gOff))>=st.gOn;
+      if(isBeat){if(!muted)metroClick(nextT,n()===1?1:L[beat],false);queue.push({t:nextT,b:beat,m:muted})}else if(!muted)metroClick(nextT,1,true);
       const sub=(st.beats===6||st.beats===7)?1:st.sub;const dt=pulse();subI++;
       if(subI>=sub){subI=0;beat=(beat+1)%n();
         if(beat===0){bars++;if(st.ramp&&bars%st.rEvery===0&&st.bpm<st.rTo)setBpm(Math.min(st.rTo,st.bpm+st.rStep));queue.push({t:nextT+dt,r:1})}}
       nextT+=dt;}
     timer=setTimeout(schedule,25);}
-  function paint(){const now=ctx.currentTime;while(queue.length&&queue[0].t<=now){const q=queue.shift();if(q.r){rampStatus();continue}[...dots.children].forEach((d,i)=>d.classList.toggle('on',i===q.b))}raf=requestAnimationFrame(paint)}
-  async function start(){audio();running=true;beat=0;subI=0;bars=0;fromBpm=st.bpm;nextT=ctx.currentTime+.08;queue=[];schedule();paint();startBtn.textContent='정지';rampStatus();
+  function paint(){const now=ctx.currentTime;while(queue.length&&queue[0].t<=now){const q=queue.shift();if(q.r){rampStatus();continue}dots.classList.toggle('mute',!!q.m);if(st.gap&&(q.b===0||n()===1))gapStatus(q.m);[...dots.children].forEach((d,i)=>d.classList.toggle('on',!q.m&&i===q.b))}raf=requestAnimationFrame(paint)}
+  async function start(){audio();running=true;beat=0;subI=0;bars=0;fromBpm=st.bpm;nextT=ctx.currentTime+.08;queue=[];schedule();paint();startBtn.textContent='정지';rampStatus();gapStatus(false);
     try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}
-  function stop(){if(!running)return;running=false;clearTimeout(timer);cancelAnimationFrame(raf);startBtn.textContent='시작';[...dots.children].forEach(d=>d.classList.remove('on'));try{wake&&wake.release()}catch(e){}
+  function stop(){if(!running)return;running=false;clearTimeout(timer);cancelAnimationFrame(raf);startBtn.textContent='시작';[...dots.children].forEach(d=>d.classList.remove('on'));dots.classList.remove('mute');gapStatus();try{wake&&wake.release()}catch(e){}
     if(st.ramp&&st.bpm!==fromBpm){const f=fromBpm;rampStatus(`${f} → ${st.bpm}까지 올렸어요.`);rampEl.append(' ',el('button',{class:'btn',onclick:()=>{setBpm(f);rampStatus()}},`처음 빠르기(${f})로`))}else rampStatus()}
   function tap(){const t=performance.now();taps=taps.filter(x=>t-x<2500);taps.push(t);if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}}
   const onKey=e=>{if(e.target.matches&&e.target.matches('input[type=number]'))return;if(e.code==='Space'){e.preventDefault();running?stop():start()}if(e.key==='t'||e.key==='T')tap();if(e.key==='ArrowUp')setBpm(st.bpm+1);if(e.key==='ArrowDown')setBpm(st.bpm-1)};
   document.addEventListener('keydown',onKey);
-  setBpm(st.bpm);drawOpts();drawDots();rampStatus();
+  setBpm(st.bpm);drawOpts();drawDots();rampStatus();gapStatus();drawSlots();
   window.__METRO={st,lvOf,pulse,bars:()=>bars};
   return()=>{stop();document.removeEventListener('keydown',onKey)};
 });
@@ -2242,7 +2261,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-07','metronome','메트로놈 강세·점점 빠르게','3+2·2+2+3 강세, 쪼갠 박 다른 소리, 정한 마디마다 자동 빠르기 올림'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();

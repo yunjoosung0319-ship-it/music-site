@@ -238,6 +238,10 @@ input[type=range]{width:100%;accent-color:var(--accent);height:36px}
 .m-dot-hint{margin:-4px 0 0;text-align:center;font-size:.78rem;color:var(--muted)}
 .m-ramp-st{margin:0;text-align:center;min-height:1.5em;color:var(--muted);font-size:.9rem;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .m-note{font-size:.84rem;color:var(--muted)}
+.m-gap-st{margin:0;text-align:center;min-height:1.4em;font-size:.9rem;color:var(--muted)}.m-gap-st.mute{color:var(--ink);font-weight:700}
+.dots.mute .m-dot{opacity:.35}
+.m-slots{gap:10px}.m-slots-h{margin:0;font-size:1.05rem}.m-slots .m-note{margin:0}
+.m-slot{display:flex;gap:8px}.m-slot-load{flex:1;justify-content:flex-start;text-align:left;gap:12px}.m-slot-load b{font-family:var(--f-mono);color:var(--accent)}.m-slot-load:disabled{opacity:.6;cursor:default}
 .m-num{width:84px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
 /* tuner */
 .tuner{align-items:center;text-align:center}
