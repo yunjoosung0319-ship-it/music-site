@@ -2122,34 +2122,59 @@ view('metronome','메트로놈',main=>{
 });
 
 // ===== tuner =====
+// instrument presets: open strings (MIDI); chromatic = any note
+const TUNINGS={chrom:{ko:'자동(모든 음)',s:[]},guitar:{ko:'기타',s:[['6번 E2',40],['5번 A2',45],['4번 D3',50],['3번 G3',55],['2번 B3',59],['1번 E4',64]]},
+ bass:{ko:'베이스',fold:true,note:'베이스 낮은 줄은 마이크가 잘 못 잡아서, 한 옥타브 위 소리(배음)로도 맞춰 줘요.',s:[['4번 E1',28],['3번 A1',33],['2번 D2',38],['1번 G2',43]]},uke:{ko:'우쿨렐레',s:[['4번 G4',67],['3번 C4',60],['2번 E4',64],['1번 A4',69]]},
+ violin:{ko:'바이올린',s:[['G3',55],['D4',62],['A4',69],['E5',76]]},cello:{ko:'첼로',s:[['C2',36],['G2',43],['D3',50],['A3',57]]}};
 view('tuner','튜너',main=>{
-  const st=Object.assign({a4:440,names:'en'},LS.get('mc_tuner',{}));const save=()=>LS.set('mc_tuner',st);
-  let on=false,smooth=null,refNodes=null;
-  main.append(pageHead('튜너','마이크로 소리를 듣고 음 높이를 알려줘요. 기준음을 틀어 놓고 맞출 수도 있어요.',null));
+  const st=Object.assign({a4:440,names:'en',inst:'chrom'},LS.get('mc_tuner',{}));if(!TUNINGS[st.inst])st.inst='chrom';st.a4=Math.max(415,Math.min(466,st.a4|0||440));const save=()=>LS.set('mc_tuner',st);
+  let on=false,smooth=null,refNodes=null,hist=[],lastT=0,fade=0;
+  main.append(pageHead('튜너','마이크로 소리를 듣고 음 높이를 알려줘요. 악기를 고르면 가장 가까운 줄을 찾아 맞춰 줘요.',null));
   const p=el('div',{class:'panel tuner'});main.append(p);
-  const note=el('div',{class:'t-note'},'–'),hz=el('div',{class:'note'},'마이크를 켜 주세요'),needle=el('div',{class:'needle'});
+  const target=el('div',{class:'t-target'},''),note=el('div',{class:'t-note','aria-live':'polite'},'–'),hz=el('div',{class:'note'},'마이크를 켜 주세요'),needle=el('div',{class:'needle'});
   const meter=el('div',{class:'meter'},el('div',{class:'scale',html:'<span>-50</span><span>-25</span><span>0</span><span>+25</span><span>+50</span>'}),el('div',{class:'track'},el('div',{class:'zone'}),needle));
-  const cents=el('div',{class:'t-cents'},'');
+  const cents=el('div',{class:'t-cents'},''),hint=el('div',{class:'t-hint'},'');
   const btn=el('button',{class:'btn primary big',onclick:()=>on?off():go()},'🎤 마이크 켜기');const msg=el('p',{class:'note'});
-  p.append(note,cents,meter,hz,el('div',{class:'row center'},btn),msg);
+  const strings=el('div',{class:'t-strings',role:'group','aria-label':'줄 기준음'});
+  p.append(target,note,cents,meter,hint,hz,strings,el('div',{class:'row center'},btn),msg);
   const opts=el('div',{class:'panel'});main.append(opts);
+  const nm=m=>(st.names==='ko'?PC_KO:PC_EN)[((m%12)+12)%12]+(st.names==='en'?(Math.floor(m/12)-1):'');
+  function drawStrings(){strings.innerHTML='';const T=TUNINGS[st.inst];strings.hidden=!T.s.length;if(T.note)strings.append(el('p',{class:'note t-fold'},T.note));
+    T.s.forEach(([l,m])=>strings.append(el('button',{class:'tog t-str','data-m':m,'aria-pressed':'false',onclick:e=>ref(m,e.currentTarget),title:'기준음 듣기'},l)))}
   function drawOpts(){opts.innerHTML='';
-    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'기준 A4'),el('div',{class:'seg'},el('button',{class:'tog',onclick:()=>{st.a4--;save();drawOpts()}},'−'),el('span',{class:'a4'},st.a4+' Hz'),el('button',{class:'tog',onclick:()=>{st.a4++;save();drawOpts()}},'+'))));
-    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'음 이름'),seg([['en','C D E'],['ko','도 레 미']],st.names,v=>{st.names=v;save();drawOpts()})));
-    opts.append(el('h2',{},'기준음 틀기'),el('p',{class:'note'},'누르면 계속 울리고, 한 번 더 누르면 멈춰요.'));
-    const g=el('div',{class:'refgrid'});[['A4',69],['C4',60],['B♭3 (관악)',58],['E2 (기타 6번줄)',40],['A2',45],['D3',50],['G3',55],['B3',59],['E4 (1번줄)',64]].forEach(([l,m])=>g.append(el('button',{class:'tog',onclick:e=>ref(m,e.currentTarget)},l)));
+    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'악기'),seg(Object.entries(TUNINGS).map(([k,v])=>[k,v.ko]),st.inst,v=>{st.inst=v;save();stopRef();drawOpts();drawStrings();reset()})));
+    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'기준 A4'),el('div',{class:'seg'},el('button',{class:'tog','aria-label':'기준음 1Hz 내리기',onclick:()=>{st.a4=Math.max(415,st.a4-1);save();drawOpts()}},'−'),el('span',{class:'a4','aria-live':'polite'},st.a4+' Hz'),el('button',{class:'tog','aria-label':'기준음 1Hz 올리기',onclick:()=>{st.a4=Math.min(466,st.a4+1);save();drawOpts()}},'+')),
+      seg([[440,'440'],[442,'442'],[443,'443'],[445,'445']],st.a4,v=>{st.a4=v;save();drawOpts()})));
+    opts.append(el('p',{class:'note'},'보통 440Hz, 오케스트라·합창은 442~443Hz를 많이 써요.'));
+    opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'음 이름'),seg([['en','C D E'],['ko','도 레 미']],st.names,v=>{st.names=v;save();drawOpts();drawStrings()})));
+    opts.append(el('h2',{},'기준음 틀기'),el('p',{class:'note'},'누르면 계속 울리고, 한 번 더 누르면 멈춰요. 악기를 고르면 위에 줄별 기준음 버튼이 생겨요.'));
+    const g=el('div',{class:'refgrid'});[['A4',69],['C4',60],['B♭3 (관악)',58],['F4 (호른)',65],['E♭4 (알토 색소폰)',63]].forEach(([l,m])=>g.append(el('button',{class:'tog','aria-pressed':'false',onclick:e=>ref(m,e.currentTarget)},l)));
     opts.append(g);}
-  function ref(m,b){audio();const was=refNodes&&refNodes.m===m;if(refNodes){refNodes.o.forEach(o=>o.stop());refNodes.btn.setAttribute('aria-pressed','false');refNodes=null}if(was)return;
+  function stopRef(){if(refNodes){refNodes.o.forEach(o=>{try{o.stop()}catch(e){}});refNodes.btn.setAttribute('aria-pressed','false');refNodes=null}}
+  function ref(m,b){audio();const was=refNodes&&refNodes.m===m&&refNodes.btn===b;stopRef();if(was)return;
     const f=st.a4*Math.pow(2,(m-69)/12);const g=ctx.createGain();g.gain.value=.18;g.connect(master);const o1=ctx.createOscillator();o1.type='triangle';o1.frequency.value=f;o1.connect(g);o1.start();
     refNodes={m,o:[o1],btn:b};b.setAttribute('aria-pressed','true');}
-  async function go(){try{msg.textContent='';await startMic(f=>{if(f<0){hz.textContent='소리를 내 주세요';return}
-        const m=69+12*Math.log2(f/st.a4);smooth=smooth==null||Math.abs(m-smooth)>.7?m:smooth*.8+m*.2;const r=Math.round(smooth);const c=Math.round((smooth-r)*100);
-        note.textContent=(st.names==='ko'?PC_KO:PC_EN)[((r%12)+12)%12]+(st.names==='en'?(Math.floor(r/12)-1):'');cents.textContent=(c>0?'+':'')+c+' 센트';
-        hz.textContent=f.toFixed(1)+' Hz';needle.style.left=(50+Math.max(-50,Math.min(50,c)))+'%';p.classList.toggle('intune',Math.abs(c)<=5)});
-      on=true;btn.textContent='마이크 끄기';}catch(e){msg.textContent=MIC_MSG}}
+  function reset(){smooth=null;hist=[];note.textContent='–';cents.textContent='';hint.textContent='';target.textContent='';needle.style.left='50%';p.classList.remove('intune','stale')}
+  // steadier needle: median of the last 5 readings, then smoothing that follows fast when the pitch really moves
+  function show(f){const now=performance.now();
+    if(f<0){if(smooth!=null&&now-lastT>700&&!p.classList.contains('stale')){p.classList.add('stale');hz.textContent='소리를 내 주세요'}hist=[];return}
+    lastT=now;p.classList.remove('stale');const m=69+12*Math.log2(f/st.a4);hist.push(m);if(hist.length>5)hist.shift();
+    const med=[...hist].sort((a,b)=>a-b)[hist.length>>1];if(smooth==null||Math.abs(med-smooth)>.6)smooth=med;else{const a=Math.abs(med-smooth)>.15?.35:.15;smooth=smooth*(1-a)+med*a}
+    const T=TUNINGS[st.inst];let ref_=Math.round(smooth),lab='',cur=smooth;
+    if(T.s.length){let best=null;for(const sh of T.fold?[0,-12,-24]:[0])for(const[l,sm]of T.s){const v=smooth+sh;if(best==null||Math.abs(v-sm)<Math.abs(best[2]-best[1]))best=[l,sm,v]}ref_=best[1];lab=best[0];cur=best[2];
+      strings.querySelectorAll('.t-str').forEach(b=>b.classList.toggle('near',+b.dataset.m===ref_))}
+    const c=Math.round((cur-ref_)*100);const far=Math.abs(c)>300;
+    target.textContent=T.s.length?(far?'가장 가까운 줄: ':'')+lab:'';note.textContent=nm(T.s.length&&!far?ref_:Math.round(smooth));
+    const cc=Math.max(-50,Math.min(50,c));cents.textContent=(c>0?'+':'')+c+' 센트';needle.style.left=(50+cc)+'%';
+    const ok=Math.abs(c)<=5;p.classList.toggle('intune',ok);
+    hint.textContent=ok?'딱 맞아요':Math.abs(c)>50?(c>0?'많이 높아요 · 줄을 풀어 주세요':'많이 낮아요 · 줄을 감아 주세요'):(c>0?'조금 높아요':'조금 낮아요');
+    if(!T.s.length)hint.textContent=ok?'딱 맞아요':(c>0?'조금 높아요':'조금 낮아요');
+    hz.textContent=f.toFixed(1)+' Hz'}
+  async function go(){try{msg.textContent='';reset();await startMic(show);on=true;btn.textContent='마이크 끄기';}catch(e){msg.textContent=MIC_MSG}}
   function off(){stopMic();on=false;btn.textContent='🎤 마이크 켜기';hz.textContent='마이크를 켜 주세요'}
-  drawOpts();
-  return()=>{off();if(refNodes){refNodes.o.forEach(o=>o.stop());refNodes=null}};
+  window.__TUNER=f=>show(f);
+  drawOpts();drawStrings();
+  return()=>{off();stopRef();delete window.__TUNER};
 });
 
 // ===== pages: home, practice hub, genres, terms, about =====
@@ -2181,7 +2206,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 줄 자동 인식, 바늘 덜 흔들림'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
