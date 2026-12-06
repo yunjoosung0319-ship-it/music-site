@@ -1880,8 +1880,8 @@ const SKEYS={ // tonic pitch class, tonic letter index, minor?
  C:[0,0],G:[7,4],F:[5,3],D:[2,1],Bb:[10,6],A:[9,5],Eb:[3,2],
  Am:[9,5,1],Em:[4,2,1],Dm:[2,1,1],Bm:[11,6,1],Gm:[7,4,1]};
 const SLV=[null,
- {name:'1단계',desc:'다장조 · 도~솔 · 차례로 가는 음 · 4분음표',keys:['C'],lo:0,hi:4,leap:1,cells:'a',bars:2,times:[[4,4]]},
- {name:'2단계',desc:'다장조 · 한 옥타브 · 3도 도약 · 2분음표',keys:['C'],lo:0,hi:7,leap:2,cells:'b',bars:2,times:[[4,4]]},
+ {name:'1단계',desc:'다장조 · 도~솔 · 차례로 가는 음 · 4분음표 · 4마디',keys:['C'],lo:0,hi:4,leap:1,cells:'a',bars:4,times:[[4,4]]},
+ {name:'2단계',desc:'다장조 · 한 옥타브 · 3도 도약 · 2분음표 · 4마디',keys:['C'],lo:0,hi:7,leap:2,cells:'b',bars:4,times:[[4,4]],cw:[3,1]},
  {name:'3단계',desc:'다·사·바장조 · 으뜸화음 도약 · 8분음표',keys:['C','G','F'],lo:-3,hi:7,leap:4,cells:'c',bars:2,times:[[4,4]]},
  {name:'4단계',desc:'라·내림나장조 추가 · 6도 도약 · 점4분음표 · 4마디',keys:['C','G','F','D','Bb'],lo:-3,hi:8,leap:5,cells:'d',bars:4,times:[[4,4]]},
  {name:'5단계',desc:'단조 (화성단음계) · 4마디',keys:['Am','Em','Dm'],lo:-3,hi:7,leap:4,cells:'c',bars:4,times:[[4,4]]},
@@ -1894,6 +1894,7 @@ const SCELLS={ // per time signature: [beats(quarter units), notes]
  '6/8':{c:[[1.5,[N('q',1)]],[1.5,[N('q'),N('8')]],[1.5,[N('8'),N('8'),N('8')]]],d:[[1.5,[N('q',1)]],[1.5,[N('q'),N('8')]],[1.5,[N('8'),N('8'),N('8')]]]}};
 const SOLF=['도','레','미','파','솔','라','시'];
 function genSing(level,num,clef){const L=SLV[level];const rng=seeded(level*7919+num*104729+13);const pick=a=>a[Math.floor(rng()*a.length)];
+  const pickW=(a,w)=>{if(!w||w.length!==a.length)return pick(a);let r=rng()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){r-=w[i];if(r<0)return a[i]}return a[a.length-1]};
   for(let attempt=0;attempt<40;attempt++){
     const key=pick(L.keys);const [pc,letter,minor]=SKEYS[key];const time=pick(L.times);const ts=time[0]+'/'+time[1];
     const cellset=(SCELLS[ts][L.cells]||SCELLS[ts].c);const barLen=time[0]*4/time[1];
@@ -1901,21 +1902,27 @@ function genSing(level,num,clef){const L=SLV[level];const rng=seeded(level*7919+
     const scale=minor?[0,2,3,5,7,8,11]:[0,2,4,5,7,9,11];
     // rhythm
     const rhythm=[];for(let b=0;b<L.bars;b++){let beat=0;const last=b===L.bars-1;
-      if(last){const endLen=time[1]===8?3:(time[0]===3?3:(rng()<.5?2:4));
+      if(last){const endLen=time[1]===8?3:(time[0]===3?3:(level<=2||rng()<.5?2:4)); // easy levels end on a half note so the line has room to move
         while(beat<barLen-endLen-1e-6){const ok=cellset.filter(c=>c[0]<=barLen-endLen-beat+1e-6);const c=pick(ok);rhythm.push(...c[1].map(n=>({...n})));beat+=c[0]}
         rhythm.push(endLen===4?N('w'):endLen===3?(time[1]===8?N('h',1):N('h',1)):N('h'));}
-      else while(beat<barLen-1e-6){const ok=cellset.filter(c=>c[0]<=barLen-beat+1e-6&&!(c[0]>=2&&beat%1));const c=pick(ok);rhythm.push(...c[1].map(n=>({...n})));beat+=c[0]}}
+      else while(beat<barLen-1e-6){const ok=cellset.filter(c=>c[0]<=barLen-beat+1e-6&&!(c[0]>=2&&beat%1));const c=pickW(ok,L.cw&&ok.length===cellset.length?L.cw:null);rhythm.push(...c[1].map(n=>({...n})));beat+=c[0]}}
     const pOf=d=>tonic+12*Math.floor(d/7)+scale[((d%7)+7)%7];let LO=L.lo,HI=L.hi;while(pOf(LO)<59)LO++;while(pOf(HI)>77)HI--;if(HI-LO<4)continue;
     // pitches (scale degrees)
-    const n=rhythm.length;const deg=[pick([0,0,2,4].filter(d=>d<=HI))];let lastLeap=0;
+    const n=rhythm.length;const deg=[pick((level<=2?[0,0,2,4,4]:[0,0,2,4]).filter(d=>d<=HI))];let lastLeap=0;
     for(let i=1;i<n;i++){const prev=deg[i-1];let d;
       if(i===n-1)d=0;else if(i===n-2)d=pick([1,-1,4].filter(x=>x>=LO&&x<=HI&&Math.abs(x-prev)<=Math.max(L.leap,2)))??1;
-      else{const r=rng();let step=r<.55?1:r<.8?2:Math.min(L.leap,2+Math.floor(rng()*(L.leap-1)));if(L.leap===1)step=1;
-        let dir=rng()<.5?1:-1;if(lastLeap>=2)dir=-Math.sign(lastLeap)||dir; // recover after a leap
+      else{const r=rng();let step=r<.55?1:r<.8?2:Math.min(L.leap,2+Math.floor(rng()*(L.leap-1)));if(L.leap===1)step=1;if(level<=2&&rng()<.16)step=0; // easy levels: some repeated notes (도 도 레 미)
+        // melodic line: keep going the same way most of the time (scale runs), turn at the edges, recover after a leap
+        const pd=i>1?Math.sign(prev-deg[i-2]):0;let dir=pd&&rng()<(level<=2?.6:.68)?pd:(rng()<.5?1:-1);if(lastLeap>=2||lastLeap<=-2)dir=-Math.sign(lastLeap);
         d=prev+dir*step;if(d<LO||d>HI)d=prev-dir*step;if(d<LO||d>HI)d=prev+(prev<(LO+HI)/2?1:-1);
+        if(i>1&&d===deg[i-2]&&Math.abs(d-prev)===1&&rng()<.6){const alt=prev-(d-prev);if(alt>=LO&&alt<=HI)d=alt} // avoid A-B-A wobble
         lastLeap=(d-prev);if(Math.abs(lastLeap)<2)lastLeap=0;}
       deg.push(d);}
     if(deg[n-2]===undefined||Math.abs(deg[n-1]-deg[n-2])>Math.max(L.leap,2))continue;
+    // reject dull lines: a repeated two-note wobble (도 레 도 레) or too narrow a range for the level
+    let wob=0;for(let i=3;i<n;i++)if(deg[i]===deg[i-2]&&deg[i-1]===deg[i-3]&&deg[i]!==deg[i-1])wob++;
+    let tri=0;for(let i=2;i<n;i++)if(deg[i]===deg[i-1]&&deg[i]===deg[i-2])tri++;
+    if(attempt<36&&(wob>(L.bars>2&&level>2?1:0)||tri||(n>=5&&Math.max(...deg)-Math.min(...deg)<Math.min(3,HI-LO))))continue;
     const notes=rhythm.map((r,i)=>{const d=deg[i];const oct=Math.floor(d/7),idx=((d%7)+7)%7;let midi=tonic+12*oct+scale[idx];let lt=(letter+d)%7;lt=(lt+7)%7;
       let chrom=false;
       if(L.chrom&&i>0&&i<n-1&&r.d==='8'&&rng()<.0){} // reserved
@@ -1926,6 +1933,13 @@ function genSing(level,num,clef){const L=SLV[level];const rng=seeded(level*7919+
     const mids=notes.map(x=>x.midi);const lo=Math.min(...mids)-shift,hi=Math.max(...mids)-shift;if(lo<59||hi>77)continue;
     return{key,time,notes,tonic:tonic+shift,minor:!!minor,level,num};}
   return genSing(level,num+1000,clef);}
+// numbered exercises 1..100 never repeat inside a level: walk the numbers in order, re-seeding a number whose melody was already used
+const _SU={};
+function singSig(e){return e.key+'|'+e.time.join('/')+'|'+e.notes.map(n=>n.midi+n.d+(n.dot?'.':'')).join(',')}
+function genSingU(level,num,clef){const k=level+':'+clef;const c=_SU[k]||(_SU[k]={seen:new Set(),list:[]});
+  while(c.list.length<num){const i=c.list.length+1;let e=null;for(let j=0;j<24;j++){e=genSing(level,i+2000*j,clef);if(!c.seen.has(singSig(e)))break}
+    c.seen.add(singSig(e));c.list.push({...e,num:i})}
+  return c.list[num-1]}
 
 view('sing','시창',main=>{
   const st=Object.assign({level:1,num:1,bpm:72,clef:'treble',lyr:'none',accv:'m',guide:'off'},LS.get('mc_sing',{}));const save=()=>LS.set('mc_sing',st);
@@ -1941,7 +1955,7 @@ view('sing','시창',main=>{
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'빠르기'),seg([[60,'♩=60'],[72,'♩=72'],[90,'♩=90'],[108,'♩=108']],st.bpm,v=>{st.bpm=v;save();controls()})));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'반주 음량'),seg([['s','작게'],['m','보통'],['l','크게']],st.accv,v=>{st.accv=v;save();controls()})));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'가이드 멜로디'),seg([['off','끄기'],['on','켜기']],st.guide,v=>{st.guide=v;save();controls()})));}
-  function load(){stopAcc();stopMicMode();ex=genSing(st.level,st.num,st.clef);hl={};target=0;render()}
+  function load(){stopAcc();stopMicMode();ex=genSingU(st.level,st.num,st.clef);hl={};target=0;render()}
   const lyricOf=n=>st.lyr==='move'?(n.chrom?SOLF[n.deg]+'♯':SOLF[n.deg]):st.lyr==='fixed'?PC_KO[((n.midi%12)+12)%12].replace('♯','#').replace('♭','b'):'';
   function draw(){const paper=$('sing-paper');if(!paper)return;drawScore(paper,{clef:st.clef,key:ex.key,time:ex.time,notes:ex.notes.map(n=>({...n,lyric:lyricOf(n)})),highlight:hl,lineH:st.lyr==='none'?110:130,minMeasure:140})}
   function render(){stage.innerHTML='';const doneN=Object.keys(done).filter(k=>k.startsWith(st.level+':')).length;
@@ -2167,7 +2181,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-06','sing','시창 반주로 부르기','한 마디 세고 화음 반주, 지금 부를 음 표시'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
