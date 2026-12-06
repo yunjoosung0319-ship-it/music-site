@@ -318,7 +318,8 @@ figure.ex figcaption{font-size:.92em;color:var(--muted);margin:6px 0 8px}
 .lesson-next{margin-top:14px}.lesson-next h2{margin:0 0 4px;font-size:1.15em}.lesson-next>p,.ln-share span{margin:0 0 10px;color:var(--muted)}.ln-share span{margin:0}
 .ln-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
 .ln-card{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}
-.ln-card:hover{border-color:var(--accent)}.ln-card small{color:var(--muted);line-height:1.45}
+.ln-card:hover{border-color:var(--accent)}.ln-card.main{border:2px solid var(--accent);background:var(--accent-soft)}.ln-k{align-self:flex-start;padding:2px 8px;border-radius:6px;font-size:.74rem;font-weight:800;background:var(--accent);color:var(--accent-ink)}
+.prose .faq{display:grid;gap:8px;margin:8px 0 18px}.prose .faq details{border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}.prose .faq summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:1rem;list-style:none;display:flex;gap:10px;align-items:baseline;min-height:24px}.prose .faq summary::-webkit-details-marker{display:none}.prose .faq summary::before{content:"+";flex:none;width:1em;color:var(--accent);font-weight:800}.prose .faq details[open] summary::before{content:"−"}.prose .faq details[open] summary{border-bottom:1px solid var(--line);margin-bottom:8px}.prose .faq details p{margin:0 0 12px}.ln-card small{color:var(--muted);line-height:1.45}
 .ln-share{margin-top:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .pkbd-scroll{margin:12px 0 6px}
 .pkbd{position:relative;height:150px;user-select:none;-webkit-user-select:none;touch-action:manipulation}

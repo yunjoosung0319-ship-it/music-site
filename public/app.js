@@ -1424,7 +1424,7 @@ const LPRAC={'learn-staff':[['staff','오선지 악보 읽기','오선 위 음 �
 function lessonNext(k){const P=LPRAC[k];if(!P)return null;
   return el('section',{class:'panel lesson-next','aria-labelledby':'ln-h'},el('h2',{id:'ln-h'},'이 레슨 다음 연습'),
     el('p',{},'읽은 내용을 귀와 손으로 바로 익혀 보세요.'),
-    el('div',{class:'ln-grid'},...P.map(([v,t,d])=>el('a',{class:'ln-card',href:'#'+v},el('b',{},t+' →'),el('small',{},d)))),
+    el('div',{class:'ln-grid'},...P.map(([v,t,d],i)=>el('a',{class:'ln-card'+(i?'':' main'),href:'#'+v},i?null:el('span',{class:'ln-k'},'이 레슨 연습하기'),el('b',{},t+' →'),el('small',{},d)))),
     el('div',{class:'row ln-share'},el('span',{},'도움이 됐다면 친구에게도 보내 주세요.'),
       shareBtn('무료 음악 이론 레슨: '+LESSONS[k].h1.replace(/^\d+\.\s*/,''),'https://music.yoonjoosung.com'+(window.PATHS&&PATHS[k]||'/learn/'),'악보 예시·확인 문제 · 윤주성 음악교실')))}
 const LACC={'':0,'#':1,'##':2,'b':-1,'bb':-2};
