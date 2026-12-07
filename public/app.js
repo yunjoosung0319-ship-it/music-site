@@ -2334,7 +2334,7 @@ view('home','',main=>{
   main.append(el('h2',{class:'sec'},'연습문제'));
   main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제 5개, 1분 도전'),card('#test','target','청음 실력 테스트','12문제 3분, 내 레벨과 추천 연습'),card('#course','steps','단계별 코스','처음이라면 여기부터: 음정·화음 10레벨'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기, 10단계'),card('#ear-int','interval','음정','장·단·완전 음정, 상행·하행·화성'),card('#ear-chd','chord','화음','3화음부터 7화음 16종, 전위 선택'),card('#ear-scl','scale','음계','장·단음계와 교회선법'),card('#sing','sing','시창','8레벨 × 문제 100개, 마이크로 확인')));
   main.append(el('h2',{class:'sec'},'도구'));
-  main.append(el('div',{class:'cards'},card('#metronome','metro','메트로놈','강세 패턴·점점 빠르게'),card('#tuner','tuner','튜너','마이크 음 높이 측정, 기준음')));
+  main.append(el('div',{class:'cards'},card('#metronome','metro','메트로놈','강세 패턴·점점 빠르게'),card('#tuner','tuner','튜너','기타·우쿨렐레·바이올린 줄 맞추기')));
   main.append(el('h2',{class:'sec'},'배우기'));
   main.append(el('div',{class:'cards'},card('#learn','cap','이론 레슨','오선·음표·박자·음정·장음계, 소리와 문제'),card('#staff','staff','오선지 악보','음표 읽기 연습과 기초 정리'),card('#terms','book','음악 용어','빠르기·셈여림·화성 용어 사전'),card('#genres','genre','음악 장르','장르별 특징과 대표 진행 듣기'),card('#about','person','소개','이 사이트와 만든 사람')));
 });
