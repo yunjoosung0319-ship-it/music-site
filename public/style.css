@@ -238,6 +238,8 @@ input[type=range]{width:100%;accent-color:var(--accent);height:36px}
 .m-dot-hint{margin:-4px 0 0;text-align:center;font-size:.78rem;color:var(--muted)}
 .m-ramp-st{margin:0;text-align:center;min-height:1.5em;color:var(--muted);font-size:.9rem;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .m-note{font-size:.84rem;color:var(--muted)}
+.bt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bt-count{font-family:var(--f-display);font-size:4rem;font-weight:800;text-align:center;line-height:1.2;color:var(--accent)}
 .sing-take{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);display:grid;gap:8px}.sing-take .st-h{font-weight:700}.sing-take .note{margin:0}.sing-take [aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .t-str .t-ck{display:none;margin-right:4px;color:var(--good,#1F8A55);font-weight:800}.t-str.done .t-ck{display:inline}
 .t-str.done{border-color:var(--good,#1F8A55)}.t-str.next:not(.done){box-shadow:0 0 0 2px var(--accent-soft)}
