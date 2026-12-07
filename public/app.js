@@ -122,7 +122,7 @@ async function startMic(onPitch){audio();if(window.__miniStop)window.__miniStop(
   fl.reduce((a,b)=>(a.connect(b),b),src).connect(an);
   const buf=new Float32Array(an.fftSize);const pg=pitchGate();let raf=0,alive=true;
   const loop=()=>{if(!alive)return;an.getFloatTimeDomainData(buf);onPitch(pg(buf,ctx.sampleRate));raf=requestAnimationFrame(loop)};loop();
-  mic={stop(){alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());src.disconnect();fl.forEach(b=>b.disconnect());mic=null}};return mic;}
+  mic={stream,stop(){alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());src.disconnect();fl.forEach(b=>b.disconnect());mic=null}};return mic;}
 function stopMic(){if(mic)mic.stop()}
 const MIC_MSG='마이크를 쓸 수 없어요. 브라우저 주소창의 마이크 권한을 허용해 주세요. (지금 보고 계신 미리보기 화면에서는 마이크가 막혀 있고, 공개 사이트에서는 작동합니다.)';
 
@@ -1945,7 +1945,7 @@ function genSingU(level,num,clef){const k=level+':'+clef;const c=_SU[k]||(_SU[k]
 view('sing','시창',main=>{
   const st=Object.assign({level:1,num:1,bpm:72,clef:'treble',lyr:'none',accv:'m',guide:'off'},LS.get('mc_sing',{}));const save=()=>LS.set('mc_sing',st);
   const done=LS.get('mc_sing_done',{});
-  let ex=null,micOn=false,target=0,hold=0,hl={},live=null,accOn=false,accT=[];
+  let take=null,recr=null,takeAud=null,takeT=0,ex=null,micOn=false,target=0,hold=0,hl={},live=null,accOn=false,accT=[];
   main.append(pageHead('시창','악보를 보고 노래해 보세요. 레벨마다 문제 100개가 있고, 같은 번호는 언제나 같은 문제예요.',['연습문제','#practice']));
   const ctl=el('div',{class:'panel'}),stage=el('div',{class:'panel'});main.append(ctl,stage);
   function controls(){ctl.innerHTML='';
@@ -1956,7 +1956,7 @@ view('sing','시창',main=>{
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'빠르기'),seg([[60,'♩=60'],[72,'♩=72'],[90,'♩=90'],[108,'♩=108']],st.bpm,v=>{st.bpm=v;save();controls()})));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'반주 음량'),seg([['s','작게'],['m','보통'],['l','크게']],st.accv,v=>{st.accv=v;save();controls()})));
     ctl.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'가이드 멜로디'),seg([['off','끄기'],['on','켜기']],st.guide,v=>{st.guide=v;save();controls()})));}
-  function load(){stopAcc();stopMicMode();ex=genSingU(st.level,st.num,st.clef);hl={};target=0;render()}
+  function load(){stopAcc();stopMicMode();dropTake();ex=genSingU(st.level,st.num,st.clef);hl={};target=0;render()}
   const lyricOf=n=>st.lyr==='move'?(n.chrom?SOLF[n.deg]+'♯':SOLF[n.deg]):st.lyr==='fixed'?PC_KO[((n.midi%12)+12)%12].replace('♯','#').replace('♭','b'):'';
   function draw(){const paper=$('sing-paper');if(!paper)return;drawScore(paper,{clef:st.clef,key:ex.key,time:ex.time,notes:ex.notes.map(n=>({...n,lyric:lyricOf(n)})),highlight:hl,lineH:st.lyr==='none'?110:130,minMeasure:140})}
   function render(){stage.innerHTML='';const doneN=Object.keys(done).filter(k=>k.startsWith(st.level+':')).length;
@@ -1979,7 +1979,7 @@ view('sing','시창',main=>{
   function playAll(){stopAcc();const spb=60/st.bpm;const unit=ex.time[1]===8?1.5:1;const beats=ex.time[1]===8?ex.time[0]/3:ex.time[0];
     const clicks=[];for(let i=0;i<beats;i++)clicks.push({at:i*spb,accent:i===0});let t=beats*spb;const ev=[];
     for(const n of ex.notes){const len=beatsOf(n)/unit*spb;if(!n.rest)ev.push({at:t,dur:len*.95,notes:[n.midi],vel:.8});t+=len}
-    playEvents(ev,clicks)}
+    playEvents(ev,clicks);return t}
   // ---- accompaniment: one bar count-in, then I/IV/V (minor i/iv/V; major also ii/vi) chosen per half bar from the melody's own notes,
   // soft beat clicks, optional guide melody; the note to sing is highlighted as it goes ----
   const ACC_VOL={s:.22,m:.38,l:.58};
@@ -2028,7 +2028,23 @@ view('sing','시창',main=>{
     let worst=-1;res.forEach((v,i)=>{if(v!=null&&(worst<0||Math.abs(v)>Math.abs(res[worst])))worst=i});const wn=ex.notes[worst];
     live.append(el('div',{class:'pg-sum'},el('b',{},`평균 ${avg}센트 차이`),' · ',avg<=15?'아주 정확해요!':avg<=30?'좋아요. 조금만 더 다듬으면 돼요.':'음정이 조금 흔들려요. 시작음 듣기를 한 번 더 하고 천천히 불러 보세요.',
       worst>=0&&Math.abs(res[worst])>20?el('span',{},` 가장 어긋난 음: ${worst+1}번째 ${lyricOf(wn)||SOLF[wn.deg]} (${res[worst]>0?'+':''}${res[worst]}센트, ${res[worst]>0?'높게':'낮게'} 불렀어요)`):null))}
-  async function startMicMode(){stopAcc();try{target=0;while(ex.notes[target]&&ex.notes[target].rest)target++;hl={[target]:'#2E47C9'};micOn=true;trace=[];res=[];cents=[];hold=0;render();live.hidden=false;liveUI();
+  // my take: recorded only while singing check is on, kept in memory on this device (never uploaded), dropped on next exercise
+  function dropTake(){stopTake();if(take){URL.revokeObjectURL(take.url);take=null}const b=document.querySelector('.sing-take');if(b)b.remove()}
+  function stopTake(){clearTimeout(takeT);if(takeAud){takeAud.pause();takeAud=null}document.querySelectorAll('.sing-take [aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'))}
+  function playTake(btn){stopAcc();stopAll();stopTake();if(!take)return;takeAud=new Audio(take.url);takeAud.onended=()=>stopTake();takeAud.play().catch(()=>{});if(btn)btn.setAttribute('aria-pressed','true')}
+  function showTake(){const old=document.querySelector('.sing-take');if(old)old.remove();if(!take)return;
+    const b1=el('button',{class:'btn','aria-pressed':'false',onclick:e=>playTake(e.currentTarget)},'▶ 내 노래 듣기');
+    const b2=el('button',{class:'btn','aria-pressed':'false',onclick:e=>{const b=e.currentTarget;stopTake();const d=playAll();b.setAttribute('aria-pressed','true');takeT=setTimeout(()=>playTake(b),(d+.6)*1000)}},'정답 → 내 노래 이어 듣기');
+    const sec=Math.round(take.sec);
+    const box=el('div',{class:'sing-take'},el('div',{class:'st-h'},`🎙 방금 부른 내 노래 (${sec}초)`),el('div',{class:'row'},b1,b2,el('button',{class:'btn',onclick:()=>dropTake()},'지우기')),
+      el('p',{class:'note'},'녹음은 이 기기 안에서만 잠깐 보관되고 어디에도 보내지 않아요. 다음 문제로 넘어가면 지워져요.'));
+    if(live&&live.parentNode)live.after(box);else stage.append(box)}
+  function startRec(m){if(!window.MediaRecorder||!m||!m.stream)return;try{const ch=[];const t0=performance.now(),forEx=ex;recr=new MediaRecorder(m.stream);
+      recr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+      recr.onstop=()=>{recr=null;const sec=(performance.now()-t0)/1000;if(!ch.length||sec<1||forEx!==ex||!document.body.contains(stage))return;if(take)URL.revokeObjectURL(take.url);take={url:URL.createObjectURL(new Blob(ch,{type:ch[0].type||'audio/webm'})),sec};showTake()};
+      recr.start(250)}catch(e){recr=null}}
+  function stopRec(){if(recr&&recr.state!=='inactive'){try{recr.stop()}catch(e){recr=null}}}
+  async function startMicMode(){stopAcc();stopTake();try{target=0;while(ex.notes[target]&&ex.notes[target].rest)target++;hl={[target]:'#2E47C9'};micOn=true;trace=[];res=[];cents=[];hold=0;render();live.hidden=false;liveUI();
       await startMic(f=>{if(!micOn)return;const n=ex.notes[target];if(!n){return}
         if(f<0){setTxt(`목표: ${lyricOf(n)||SOLF[n.deg]} (${midiName(n.midi)}) · 소리를 내 주세요`);hold=Math.max(0,hold-1);graph();return}
         const m=69+12*Math.log2(f/440);const diff=((m-n.midi)%12+18)%12-6;const c=Math.round(diff*100);
@@ -2038,12 +2054,12 @@ view('sing','시창',main=>{
             hl[target]='#1F8A55';target++;while(ex.notes[target]&&ex.notes[target].rest)target++;hold=0;cents=[];
             if(target<ex.notes.length)hl[target]='#2E47C9';else{setTxt('끝까지 다 불렀어요! 잘했어요.',true);done[st.level+':'+st.num]=1;logAct('sing');LS.set('mc_sing_done',done);stopMicMode(true);chips();graph();finishSummary();draw();return}
             chips();draw()}}else{hold=Math.max(0,hold-1);if(!hold)cents=[]}
-        graph()});
+        graph()}).then(m=>{if(micOn)startRec(m);return m});
     }catch(e){micOn=false;render();live.hidden=false;live.textContent=MIC_MSG}}
-  function stopMicMode(keep){micOn=false;stopMic();const b=$('micbtn');if(b)b.textContent='🎤 노래로 확인';if(!keep&&live)live.hidden=true}
+  function stopMicMode(keep){micOn=false;stopRec();stopMic();const b=$('micbtn');if(b)b.textContent='🎤 노래로 확인';if(!keep&&live)live.hidden=true}
   controls();load();
   const onR=()=>draw();window.addEventListener('resize',onR);
-  return()=>{window.removeEventListener('resize',onR);micOn=false;accT.forEach(clearTimeout);accT=[];accOn=false};
+  return()=>{window.removeEventListener('resize',onR);stopRec();dropTake();micOn=false;accT.forEach(clearTimeout);accT=[];accOn=false};
 });
 
 // ===== staff: note reading + basics =====
@@ -2303,7 +2319,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
@@ -2437,7 +2453,7 @@ view('about','소개',main=>{
 });
 
 // ---------- privacy / contact ----------
-const LEGAL={"privacy": "<p>윤주성 음악교실(이하 \"사이트\")은 회원가입 없이 쓰는 무료 음악 연습 사이트예요. 이 방침은 사이트가 어떤 정보를 어떻게 다루는지 설명해요.</p>\n<h2>1. 모으는 개인정보</h2><p>사이트는 이름, 이메일, 전화번호 같은 개인정보를 받지 않아요. 회원가입과 로그인 기능이 없어요.</p>\n<h2>2. 이 기기에만 저장되는 정보</h2><p>연습 기록(맞힌 문제 수, 설정, 마지막으로 푼 문제 번호 등)은 브라우저의 로컬 저장소(localStorage)에 저장돼요. 이 정보는 서버로 보내지 않고, 지금 쓰는 기기에만 남아요. 브라우저의 사이트 데이터를 지우면 함께 지워져요.</p>\n<h2>3. 마이크 사용</h2><p>튜너와 시창의 \"노래로 확인\" 기능은 사용자가 허용한 경우에만 마이크를 써요. 소리는 기기 안에서 음높이를 계산하는 데만 쓰이고, 녹음하거나 저장하거나 서버로 보내지 않아요. 페이지를 떠나거나 기능을 끄면 마이크도 꺼져요.</p>\n<h2>4. 외부 서비스</h2><ul><li>글꼴: Google Fonts에서 글꼴 파일을 불러와요. 이 과정에서 Google이 접속 IP 등 기술 정보를 받을 수 있어요.</li><li>호스팅: 사이트 파일은 Cloudflare를 통해 전달돼요. Cloudflare는 보안과 운영을 위해 접속 기록을 처리할 수 있어요.</li><li>광고: 사이트에 Google AdSense 광고가 표시될 수 있어요. Google 등 제3자 광고 사업자는 쿠키를 사용해 이 사이트나 다른 사이트 방문 기록을 바탕으로 광고를 보여줄 수 있어요. 맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"noopener\">Google 광고 설정</a>에서 끌 수 있고, 자세한 내용은 <a href=\"https://policies.google.com/technologies/ads?hl=ko\" rel=\"noopener\">Google 광고 정책</a>에서 볼 수 있어요.</li></ul>\n<h2>5. 어린이</h2><p>사이트는 누구나 쓸 수 있는 연습 도구이며, 어린이의 개인정보를 따로 모으지 않아요.</p>\n<h2>6. 문의와 변경</h2><p>개인정보 관련 문의는 <a href=\"/contact/\">문의 페이지</a>의 연락처로 보내 주세요. 방침이 바뀌면 이 페이지에 알리고 시행일을 고쳐 적어요.</p>\n<p class=\"note\">시행일: 2026년 12월</p>", "contact": "<p>잘못된 문제나 소리, 고장 난 기능을 발견했거나 넣고 싶은 연습이 있으면 알려 주세요. 레슨·협업 문의도 받아요.</p>\n<h2>연락처</h2><p>이메일: 준비 중이에요</p>\n<h2>보내 주시면 좋은 내용</h2><ul><li>문제가 생긴 페이지 (예: 화음 연습)</li><li>쓰고 있는 기기와 브라우저 (예: 아이패드 사파리)</li><li>어떤 문제였는지, 화면 캡처가 있으면 함께</li></ul>"};
+const LEGAL={"privacy": "<p>윤주성 음악교실(이하 \"사이트\")은 회원가입 없이 쓰는 무료 음악 연습 사이트예요. 이 방침은 사이트가 어떤 정보를 어떻게 다루는지 설명해요.</p>\n<h2>1. 모으는 개인정보</h2><p>사이트는 이름, 이메일, 전화번호 같은 개인정보를 받지 않아요. 회원가입과 로그인 기능이 없어요.</p>\n<h2>2. 이 기기에만 저장되는 정보</h2><p>연습 기록(맞힌 문제 수, 설정, 마지막으로 푼 문제 번호 등)은 브라우저의 로컬 저장소(localStorage)에 저장돼요. 이 정보는 서버로 보내지 않고, 지금 쓰는 기기에만 남아요. 브라우저의 사이트 데이터를 지우면 함께 지워져요.</p>\n<h2>3. 마이크 사용</h2><p>튜너와 시창의 \"노래로 확인\" 기능은 사용자가 허용한 경우에만 마이크를 써요. 소리는 기기 안에서 음높이를 계산하는 데 쓰이고, 서버로 보내지 않아요. 시창에서는 방금 부른 노래를 다시 들을 수 있도록 노래 확인을 켜 둔 동안만 브라우저 메모리에 임시로 녹음해 두며, 다음 문제로 넘어가거나 지우기를 누르거나 페이지를 떠나면 바로 지워져요(기기 저장소에도 남기지 않아요). 페이지를 떠나거나 기능을 끄면 마이크도 꺼져요.</p>\n<h2>4. 외부 서비스</h2><ul><li>글꼴: Google Fonts에서 글꼴 파일을 불러와요. 이 과정에서 Google이 접속 IP 등 기술 정보를 받을 수 있어요.</li><li>호스팅: 사이트 파일은 Cloudflare를 통해 전달돼요. Cloudflare는 보안과 운영을 위해 접속 기록을 처리할 수 있어요.</li><li>광고: 사이트에 Google AdSense 광고가 표시될 수 있어요. Google 등 제3자 광고 사업자는 쿠키를 사용해 이 사이트나 다른 사이트 방문 기록을 바탕으로 광고를 보여줄 수 있어요. 맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"noopener\">Google 광고 설정</a>에서 끌 수 있고, 자세한 내용은 <a href=\"https://policies.google.com/technologies/ads?hl=ko\" rel=\"noopener\">Google 광고 정책</a>에서 볼 수 있어요.</li></ul>\n<h2>5. 어린이</h2><p>사이트는 누구나 쓸 수 있는 연습 도구이며, 어린이의 개인정보를 따로 모으지 않아요.</p>\n<h2>6. 문의와 변경</h2><p>개인정보 관련 문의는 <a href=\"/contact/\">문의 페이지</a>의 연락처로 보내 주세요. 방침이 바뀌면 이 페이지에 알리고 시행일을 고쳐 적어요.</p>\n<p class=\"note\">시행일: 2026년 12월</p>", "contact": "<p>잘못된 문제나 소리, 고장 난 기능을 발견했거나 넣고 싶은 연습이 있으면 알려 주세요. 레슨·협업 문의도 받아요.</p>\n<h2>연락처</h2><p>이메일: 준비 중이에요</p>\n<h2>보내 주시면 좋은 내용</h2><ul><li>문제가 생긴 페이지 (예: 화음 연습)</li><li>쓰고 있는 기기와 브라우저 (예: 아이패드 사파리)</li><li>어떤 문제였는지, 화면 캡처가 있으면 함께</li></ul>"};
 for(const [id,t] of [['privacy','개인정보처리방침'],['contact','문의']])view(id,t,main=>{
   main.append(pageHead(t,null,['홈','#home']));
   if(!PUB){const s=el('section',{class:'panel prose'});s.innerHTML=LEGAL[id]||'';main.append(s)}
