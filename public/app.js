@@ -2027,7 +2027,8 @@ view('sing','시창',main=>{
   function finishSummary(){const vals=res.filter(v=>v!=null);if(!vals.length)return;const avg=Math.round(vals.reduce((s,v)=>s+Math.abs(v),0)/vals.length);
     let worst=-1;res.forEach((v,i)=>{if(v!=null&&(worst<0||Math.abs(v)>Math.abs(res[worst])))worst=i});const wn=ex.notes[worst];
     live.append(el('div',{class:'pg-sum'},el('b',{},`평균 ${avg}센트 차이`),' · ',avg<=15?'아주 정확해요!':avg<=30?'좋아요. 조금만 더 다듬으면 돼요.':'음정이 조금 흔들려요. 시작음 듣기를 한 번 더 하고 천천히 불러 보세요.',
-      worst>=0&&Math.abs(res[worst])>20?el('span',{},` 가장 어긋난 음: ${worst+1}번째 ${lyricOf(wn)||SOLF[wn.deg]} (${res[worst]>0?'+':''}${res[worst]}센트, ${res[worst]>0?'높게':'낮게'} 불렀어요)`):null))}
+      worst>=0&&Math.abs(res[worst])>20?el('span',{},` 가장 어긋난 음: ${worst+1}번째 ${lyricOf(wn)||SOLF[wn.deg]} (${res[worst]>0?'+':''}${res[worst]}센트, ${res[worst]>0?'높게':'낮게'} 불렀어요)`):null),
+      el('div',{class:'row',style:'margin-top:8px'},shareBtn(`시창 ${st.level}단계 ${st.num}번 끝까지 불렀어요! 평균 ${avg}센트 차이 ${avg<=15?'🎯':avg<=30?'👍':'💪'}`,'https://music.yoonjoosung.com/sight-singing/','무료 시창 연습 · 윤주성 음악교실')))}
   // my take: recorded only while singing check is on, kept in memory on this device (never uploaded), dropped on next exercise
   function dropTake(){stopTake();if(take){URL.revokeObjectURL(take.url);take=null}const b=document.querySelector('.sing-take');if(b)b.remove()}
   function stopTake(){clearTimeout(takeT);if(takeAud){takeAud.pause();takeAud=null}document.querySelectorAll('.sing-take [aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false'))}
@@ -2110,7 +2111,7 @@ view('staff','오선지 악보',main=>{
       stage.append(el('h2',{class:'h3'},`빠르기 ${st.bpm}에서 ${pc}%`),el('p',{},`20개 중 ${c}개 맞음, 틀림 ${B_LEN-c-m}개, 놓침 ${m}개. `+(pc>=90?(nxt?`아주 좋아요! 빠르기를 ${nxt}로 올려 보세요.`:'가장 빠른 단계까지 해냈어요!'):pc>=70?'좋아요. 같은 빠르기로 한 번 더 해 보세요.':(prv?`조금 빨라요. ${prv}로 낮춰서 익혀 보세요.`:'천천히 여러 번 해 보면 금방 늘어요.'))));
       if(wrong.length){const paper=el('div',{class:'paper'});stage.append(el('p',{class:'note'},'놓치거나 틀린 음 (아래 이름이 정답)'),paper);
         const ws=wrong.slice(0,8);requestAnimationFrame(()=>drawScore(paper,{clef:ws[0].clef,notes:ws.filter(x=>x.clef===ws[0].clef).map(x=>({keys:[x.key],d:'q',lyric:nameOf(x.letter)})),showTime:false,final:false,lineH:120}))}
-      const row=el('div',{class:'row'},el('button',{class:'btn primary',onclick:startBeat},'다시 하기'));
+      const row=el('div',{class:'row'},el('button',{class:'btn primary',onclick:startBeat},'다시 하기'),shareBtn(`악보 박자 맞춰 읽기 빠르기 ${st.bpm}: ${c}/${B_LEN} (${pc}%) ${pc>=90?'🎯':pc>=70?'👍':'💪'} 너는 몇 개?`,'https://music.yoonjoosung.com/staff/','무료 악보 읽기 연습 · 윤주성 음악교실'));
       if(pc>=90&&nxt)row.append(el('button',{class:'btn',onclick:()=>{st.bpm=nxt;save();startBeat()}},`${nxt}로 올려서 하기`));
       stage.append(row);}
     else stage.append(el('p',{},'메트로놈 박마다 음표가 하나씩 바뀌어요. 다음 박이 오기 전에 이름을 누르세요. 네 박 세고 시작해서 20개를 읽어요.'));
@@ -2285,7 +2286,7 @@ function tunerView(main,fixed){
     const nx=T.s.find(x=>!done.has(x[1]));
     strings.querySelectorAll('.t-str').forEach(b=>{const m=+b.dataset.m,l=T.s.find(x=>x[1]===m)[0];b.classList.toggle('done',done.has(m));b.classList.toggle('next',!!nx&&nx[1]===m);b.setAttribute('aria-label',l+(done.has(m)?' (맞춤)':'')+' 기준음 듣기')});
     prog.innerHTML='';
-    if(!nx){prog.append(el('span',{class:'t-all'},`모든 줄을 맞췄어요 (${T.s.length}/${T.s.length})`),el('button',{class:'btn',onclick:()=>{done.clear();hold=null;markStrings()}},'처음부터 다시'));return}
+    if(!nx){prog.append(el('span',{class:'t-all'},`모든 줄을 맞췄어요 (${T.s.length}/${T.s.length})`),el('button',{class:'btn',onclick:()=>{done.clear();hold=null;markStrings()}},'처음부터 다시'),shareBtn(`무료 ${T.ko} 튜너로 ${T.s.length}줄 다 맞췄어요 🎸`,'https://music.yoonjoosung.com'+((window.PATHS&&PATHS['tuner-'+st.inst])||'/tuner/'),'설치 없는 온라인 튜너 · 윤주성 음악교실'));return}
     prog.append(el('span',{},`맞춘 줄 ${done.size}/${T.s.length}`),el('span',{class:'t-nx'},`다음: ${nx[0]}`));
     if(done.size)prog.append(el('button',{class:'btn',onclick:()=>{done.clear();hold=null;markStrings()}},'체크 지우기'))}
   function track(m,c){const now=performance.now(),ok=Math.abs(c)<=5,bad=Math.abs(c)>12;
