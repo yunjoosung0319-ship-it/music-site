@@ -114,7 +114,7 @@ function pitchGate(){let n=0,floor=0,prev=-1;const cal=[];
     const f=detectPitch(buf,sr,rms<gate*2?.7:.45);if(f<0){prev=-1;return -1}
     const ok=prev>0&&Math.abs(1200*Math.log2(f/prev))<80;prev=f;return ok?f:-1}}
 let mic=null;
-async function startMic(onPitch){audio();if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+async function startMic(onPitch){audio();if(window.__miniStop)window.__miniStop('mic');if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;
   // band-limit to the singing range: two 75Hz high-passes cut hum/rumble, a 1.5kHz low-pass cuts hiss
@@ -138,11 +138,12 @@ const PUB=!!window.PATHS;// public multi-page build sets window.PATHS and window
 function go(id){if(PUB){location.href=PATHS[id]||'/'}else location.hash=id}
 function fixLinks(root){if(!PUB)return;(root||document).querySelectorAll('a[href^="#"]').forEach(a=>{const id=a.getAttribute('href').slice(1);if(PATHS[id])a.setAttribute('href',PATHS[id])})}
 function route(){const id=PUB?(window.PAGE||'home'):(location.hash||'#home').slice(1);const v=VIEWS[id]||VIEWS.home;
-  if(curCleanup){try{curCleanup()}catch(e){}curCleanup=null}stopMic();stopAll();
+  if(curCleanup){try{curCleanup()}catch(e){}curCleanup=null}if(window.__miniStop){window.__miniStop();window.__miniStop=null}stopMic();stopAll();
   const main=$('main');main.innerHTML='';curView=id;
   if(!PUB)document.title=(v.title?v.title+' · ':'')+'윤주성 음악교실';
   if(typeof markNewSeen==='function')markNewSeen(id);
   const r=v.render(main,id);if(typeof r==='function')curCleanup=r;
+  if((id==='sing'||id==='staff')&&typeof miniMetro==='function'){const h=main.querySelector('.page-head');if(h)h.after(miniMetro())}
   document.querySelectorAll('[data-nav]').forEach(a=>a.setAttribute('aria-current',String(a.dataset.nav===id||(id.startsWith(a.dataset.nav)&&a.dataset.nav!=='home'))));fixLinks();
   if(SHORTCUTS[id]&&!window.matchMedia('(hover:none)').matches)main.append(el('p',{class:'kbd-hint'},'키보드로도 할 수 있어요 · ',el('button',{class:'linkbtn',onclick:showKeys},el('kbd',{},'?'),' 단축키 보기')));
   closeMenu();window.scrollTo(0,0);}
@@ -2088,6 +2089,35 @@ const METRO_PATS={1:[['none','없음',[1]]],2:[['first','첫 박',[3,1]],['none'
   4:[['first','첫 박',[3,1,1,1]],['back','2·4박',[1,3,1,3]],['none','없음',[1,1,1,1]]],5:[['32','3+2',[3,1,1,2,1]],['23','2+3',[3,1,2,1,1]],['none','없음',[1,1,1,1,1]]],
   6:[['68','1·4박',[3,1,1,2,1,1]],['none','없음',[1,1,1,1,1,1]]],7:[['223','2+2+3',[3,1,2,1,2,1,1]],['322','3+2+2',[3,1,1,2,1,2,1]],['232','2+3+2',[3,1,2,1,1,2,1]]]};
 const METRO_LV=['쉼','보통','중간 강세','강세'];
+function metroLvOf(st,n){const a=st.lv&&st.lv[n];if(Array.isArray(a)&&a.length===Math.max(1,n))return a;const P=METRO_PATS[n]||METRO_PATS[4];return (st.accent===false?P[P.length-1]:P[0])[2].slice()}
+const METRO_METERS=[[2,'2/4'],[3,'3/4'],[4,'4/4'],[5,'5/4'],[6,'6/8'],[7,'7/8'],[1,'박 없음']];
+// small metronome shown on practice pages (sight-singing, staff reading); shares settings with the metronome page
+function miniMetro(){const load=()=>{const st=Object.assign({bpm:90,beats:4,sub:1,accent:true,lv:{}},LS.get('mc_metro',{}));if(!st.lv||typeof st.lv!=='object')st.lv={};return st};
+  let st=load(),running=false,nextT=0,beat=0,subI=0,timer=0,raf=0,queue=[];
+  const save=()=>{const cur=LS.get('mc_metro',{});cur.bpm=st.bpm;cur.beats=st.beats;LS.set('mc_metro',cur)};
+  const n=()=>Math.max(1,st.beats);
+  const dot=el('span',{class:'mm-dot','aria-hidden':'true'}),bpmEl=el('output',{class:'mm-bpm','aria-live':'off'});
+  const play=el('button',{class:'btn mm-play','aria-pressed':'false'},'▶ 메트로놈');
+  const sel=el('select',{class:'mm-sel','aria-label':'박자'});METRO_METERS.forEach(([v,l])=>sel.append(el('option',{value:v},l)));
+  const msg=el('span',{class:'mm-msg','aria-live':'polite'});
+  function setBpm(b){st.bpm=Math.max(30,Math.min(260,Math.round(b)));bpmEl.textContent=st.bpm;save()}
+  function pulse(){const spb=60/st.bpm;return st.beats===6?spb/3:st.beats===7?spb/2:spb/st.sub}
+  function schedule(){while(nextT<ctx.currentTime+.12){const isBeat=subI===0,L=metroLvOf(st,n());
+      if(isBeat){metroClick(nextT,n()===1?1:L[beat],false);queue.push({t:nextT,b:beat,lv:L[beat]})}else metroClick(nextT,1,true);
+      const sub=(st.beats===6||st.beats===7)?1:st.sub;const dt=pulse();subI++;if(subI>=sub){subI=0;beat=(beat+1)%n()}nextT+=dt}
+    timer=setTimeout(schedule,25)}
+  function paint(){const now=ctx.currentTime;while(queue.length&&queue[0].t<=now){const q=queue.shift();dot.className='mm-dot on'+(q.lv===3?' acc':'');setTimeout(()=>dot.className='mm-dot',90)}raf=requestAnimationFrame(paint)}
+  function start(){audio();st=Object.assign(load(),{bpm:st.bpm,beats:st.beats});running=true;beat=0;subI=0;queue=[];nextT=ctx.currentTime+.08;schedule();paint();play.textContent='■ 멈추기';play.setAttribute('aria-pressed','true');msg.textContent=''}
+  function stop(why){if(!running)return;running=false;clearTimeout(timer);cancelAnimationFrame(raf);dot.className='mm-dot';play.textContent='▶ 메트로놈';play.setAttribute('aria-pressed','false');
+    msg.textContent=why==='mic'?'마이크를 켜서 메트로놈을 멈췄어요':''}
+  play.onclick=()=>running?stop():start();
+  sel.value=String(st.beats);sel.onchange=()=>{st.beats=+sel.value;beat=0;subI=0;save()};
+  const box=el('div',{class:'mini-metro',role:'group','aria-label':'메트로놈'},play,
+    el('div',{class:'mm-tempo'},el('button',{class:'mm-r','aria-label':'4 느리게',onclick:()=>setBpm(st.bpm-4)},'−'),dot,bpmEl,el('span',{class:'mm-u'},'BPM'),el('button',{class:'mm-r','aria-label':'4 빠르게',onclick:()=>setBpm(st.bpm+4)},'+')),
+    sel,el('a',{class:'mm-more',href:'#metronome'},'강세·설정'),msg);
+  setBpm(st.bpm);window.__miniStop=stop;window.__MINI={start,stop,st:()=>st};
+  return box}
+
 function metroClick(when,lv,sub){if(lv<=0)return;// lv 3 strong, 2 medium, 1 normal; sub = subdivision tick (different timbre)
   const o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
   if(sub){o.type='triangle';o.frequency.value=2637;f.type='highpass';f.frequency.value=1500;
@@ -2261,7 +2291,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
