@@ -425,6 +425,9 @@ const DEF={mode:'int',smart:true,
 let cfg=Object.assign({},DEF,LS.get('er_cfg',{}));
 for(const k of ['int','chd','inv','scl','prg','mel'])cfg[k]=Object.assign({},DEF[k],cfg[k]||{});
 const saveCfg=()=>LS.set('er_cfg',cfg);
+// arriving from a lesson's practice card: start with that lesson's items picked (once; the reader can change them as usual)
+let presetNote=null;try{const pr=JSON.parse(sessionStorage.getItem('mc_preset')||'null');if(pr&&pr.mode===mode&&Array.isArray(pr.items)&&cfg[mode]){sessionStorage.removeItem('mc_preset');cfg[mode].items=pr.items.slice();saveCfg();presetNote=`'${pr.from}' 레슨에서 왔어요. ${pr.t}만 골라 뒀어요. 아래에서 언제든 바꿀 수 있어요.`}}catch(e){}
+if(presetNote)setTimeout(()=>{const h=main.querySelector('.page-head');if(h&&main.isConnected)h.after(el('p',{class:'note preset-note',role:'status'},presetNote))},0);
 
 // ---------- question generation ----------
 let Q=null,streak=0,sess={c:0,n:0,items:{}},finished=false;
@@ -1424,10 +1427,13 @@ const LPRAC={'learn-staff':[['staff','오선지 악보 읽기','오선 위 음 �
  'learn-transpose':[['func','기능 청음','으뜸음 기준 숫자로 음 듣기'],['ear-mel','멜로디 청음','여러 시작음에서 같은 선율 모양 찾기']],
  'learn-chordsym':[['chordsym','코드 이름 읽기 연습','코드 이름을 보고 구성음을 건반에서 누르기'],['ear-chd','화음 청음','메이저7·마이너7·도미넌트7 구별하기']],
  'learn-progressions':[['ear-prg','코드 진행 청음','자주 쓰는 진행을 듣고 맞히기'],['test','청음 실력 테스트','지금 수준을 5분 만에 확인하기']]};
-function lessonNext(k){const P=LPRAC[k];if(!P)return null;
+// lessons whose first practice opens with matching items already picked (e.g. 7th-chord lesson -> only 7th chords)
+const LPRESET={'learn-triads':{mode:'chd',items:['maj','min','dim','aug'],t:'3화음 4가지'},'learn-sevenths':{mode:'chd',items:['7','maj7','m7','m7b5','dim7'],t:'7화음 5가지'},
+  'learn-minor':{mode:'scl',items:['aeo','harm','mel'],t:'단음계 3가지'}};
+function lessonNext(k){const P=LPRAC[k];if(!P)return null;const pre=LPRESET[k];
   return el('section',{class:'panel lesson-next','aria-labelledby':'ln-h'},el('h2',{id:'ln-h'},'이 레슨 다음 연습'),
     el('p',{},'읽은 내용을 귀와 손으로 바로 익혀 보세요.'),
-    el('div',{class:'ln-grid'},...P.map(([v,t,d],i)=>el('a',{class:'ln-card'+(i?'':' main'),href:'#'+v},i?null:el('span',{class:'ln-k'},'이 레슨 연습하기'),el('b',{},t+' →'),el('small',{},d)))),
+    el('div',{class:'ln-grid'},...P.map(([v,t,d],i)=>el('a',{class:'ln-card'+(i?'':' main'),href:'#'+v,onclick:()=>{if(!i&&pre)try{sessionStorage.setItem('mc_preset',JSON.stringify(Object.assign({from:LESSONS[k].h1.replace(/^\d+\.\s*/,'')},pre)))}catch(e){}}},i?null:el('span',{class:'ln-k'},'이 레슨 연습하기'),el('b',{},t+' →'),el('small',{},!i&&pre?pre.t+'만 골라 둔 채로 열려요':d)))),
     el('div',{class:'row ln-share'},el('span',{},'도움이 됐다면 친구에게도 보내 주세요.'),
       shareBtn('무료 음악 이론 레슨: '+LESSONS[k].h1.replace(/^\d+\.\s*/,''),'https://music.yoonjoosung.com'+(window.PATHS&&PATHS[k]||'/learn/'),'악보 예시·확인 문제 · 윤주성 음악교실')))}
 const LACC={'':0,'#':1,'##':2,'b':-1,'bb':-2};
@@ -2389,7 +2395,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
