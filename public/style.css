@@ -13,12 +13,12 @@
   --bg:#0F131C; --surface:#181D29; --ink:#E9ECF3; --muted:#9AA2B5; --line:#2A3142;
   --accent:#7D8FF5; --accent-ink:#0F131C; --accent-soft:#232B4A; --warm:#F0B65C;
   --good:#4CC38A; --good-soft:#163527; --bad:#F07C74; --warn:#E3A84E; --bad-soft:#3E1E1C;
-  --key-w:#D9DDE7; --key-b:#05070B; --key-hi:#7D8FF5; --paper:#F7F7F4; --paper-ink:#141A26; color-scheme:dark}}
+  --key-w:#D9DDE7; --key-b:#05070B; --key-hi:#7D8FF5; --paper:#E6E4DD; --paper-ink:#141A26; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0F131C; --surface:#181D29; --ink:#E9ECF3; --muted:#9AA2B5; --line:#2A3142;
   --accent:#7D8FF5; --accent-ink:#0F131C; --accent-soft:#232B4A; --warm:#F0B65C;
   --good:#4CC38A; --good-soft:#163527; --bad:#F07C74; --warn:#E3A84E; --bad-soft:#3E1E1C;
-  --key-w:#D9DDE7; --key-b:#05070B; --key-hi:#7D8FF5; --paper:#F7F7F4; --paper-ink:#141A26; color-scheme:dark}
+  --key-w:#D9DDE7; --key-b:#05070B; --key-hi:#7D8FF5; --paper:#E6E4DD; --paper-ink:#141A26; color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;margin:0;-webkit-tap-highlight-color:transparent}
@@ -408,3 +408,7 @@ details>summary{padding-top:12px;padding-bottom:12px}
 .pk-all{padding:13px 0;margin:-11px 0}
 .m-dot{width:44px;height:44px}
 input[type=range]{min-height:44px}
+
+/* mock exam plan: keep counts and points on one line on phones; only the description wraps */
+.exam-plan th,.exam-plan td:nth-child(-n+3){white-space:nowrap}
+@media (max-width:480px){.exam-plan th,.exam-plan td{padding:6px 5px}}
