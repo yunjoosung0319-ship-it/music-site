@@ -352,19 +352,19 @@ figure.ex figcaption{font-size:.92em;color:var(--muted);margin:6px 0 8px}
 .ln-share{margin-top:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .pkbd-scroll{margin:12px 0 6px}
 .pkbd{position:relative;height:150px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.pk{position:absolute;top:0;padding:0;border:1px solid var(--line);cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
-.pk.w{height:100%;background:var(--key-w);border-radius:0 0 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
-.pk.b{height:60%;background:var(--key-b);border-color:var(--key-b);border-radius:0 0 6px 6px;z-index:2}
+.pkbd .pk{position:absolute;top:0;padding:0;border:1px solid var(--line);cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+.pkbd .pk.w{height:100%;background:var(--key-w);border-radius:0 0 8px 8px;z-index:1;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.pkbd .pk.b{height:60%;background:var(--key-b);border-color:var(--key-b);border-radius:0 0 6px 6px;z-index:2}
 .pk-l{font-size:11px;color:#4A5163;pointer-events:none}
-.pk.first{background:var(--accent-soft);box-shadow:inset 0 -6px 0 var(--accent)}.pk.b.first{background:var(--accent)}
-.pk.sel{background:var(--accent-soft);box-shadow:inset 0 -6px 0 var(--accent)}.pk.b.sel{background:var(--accent)}.pk.w.sel .pk-l{color:var(--ink)}
+.pkbd .pk.first{background:var(--accent-soft);box-shadow:inset 0 -6px 0 var(--accent)}.pkbd .pk.b.first{background:var(--accent)}
+.pkbd .pk.sel{background:var(--accent-soft);box-shadow:inset 0 -6px 0 var(--accent)}.pkbd .pk.b.sel{background:var(--accent)}.pkbd .pk.w.sel .pk-l{color:var(--ink)}
 .cs-sym{font-family:'Bricolage Grotesque','IBM Plex Sans KR',sans-serif;font-size:clamp(2.4rem,10vw,3.4rem);font-weight:800;text-align:center;margin:12px 0 2px;line-height:1.1}
-.pk.show{box-shadow:inset 0 -6px 0 var(--good)}
-.pk.good{background:var(--good-soft)}.pk.b.good{background:var(--good)}
-.pk.bad{background:var(--bad-soft)}.pk.b.bad{background:var(--bad)}
-.pk.w.bad .pk-l,.pk.w.good .pk-l,.pk.w.first .pk-l{color:var(--ink)}
-.pk.tap{filter:brightness(.88)}
-.pk:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.pkbd .pk.show{box-shadow:inset 0 -6px 0 var(--good)}
+.pkbd .pk.good{background:var(--good-soft)}.pkbd .pk.b.good{background:var(--good)}
+.pkbd .pk.bad{background:var(--bad-soft)}.pkbd .pk.b.bad{background:var(--bad)}
+.pkbd .pk.w.bad .pk-l,.pkbd .pk.w.good .pk-l,.pkbd .pk.w.first .pk-l{color:var(--ink)}
+.pkbd .pk.tap{filter:brightness(.88)}
+.pkbd .pk:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 @media (min-width:700px){.pkbd{height:190px}}
 .row .btn.share{order:3}
 .plan-top{display:grid;gap:10px}.plan-week h2{margin:0}.plan-week>.note{margin:4px 0 10px}
@@ -389,3 +389,22 @@ figure.ex figcaption{font-size:.92em;color:var(--muted);margin:6px 0 8px}
 .si-meter i{position:absolute;top:4px;left:var(--x);width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--muted);transition:left .08s}.si-meter.in i{background:var(--good)}
 .si-holdbar{height:6px;border-radius:99px;background:var(--accent-soft);overflow:hidden}.si-holdbar i{display:block;height:100%;width:0;background:var(--good)}
 .si-log{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}.si-log li{padding:4px 10px;border-radius:99px;font-size:14px;border:1px solid var(--line)}.si-log li.ok{background:var(--good-soft)}.si-log li.no{background:var(--bad-soft)}
+
+/* touch targets: every tap area at least 44px on phones. Text links grow their hit area with padding
+   and give the space back with negative margins, so the layout does not move */
+.brand{min-height:44px;align-items:center}
+.menu-btn{min-height:44px;min-width:44px}
+.crumb{display:inline-block;padding:12px 0;margin:-12px 0}
+footer a{display:inline-block;padding:12px 11px;margin:-12px -11px;min-width:44px;text-align:center}
+.tog{min-height:44px;min-width:44px;box-sizing:border-box}
+.tabs button{min-height:44px}
+details>summary{padding-top:12px;padding-bottom:12px}
+.linkbtn{padding:12px 6px;margin:-12px -2px}
+.mm-r{width:44px;height:44px}
+.mm-sel{min-height:44px}
+.mm-more{display:inline-block;padding:12px 4px;margin:-12px -4px}
+.news-x{width:44px;height:44px;margin:-6px -6px -6px 0}
+.plan-chk{min-height:44px}
+.pk-all{padding:13px 0;margin:-11px 0}
+.m-dot{width:44px;height:44px}
+input[type=range]{min-height:44px}
