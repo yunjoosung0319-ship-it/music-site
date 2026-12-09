@@ -2425,14 +2425,17 @@ function newsBand(){const seen=LS.get('mc_news_seen','');
   if(items.length>3){const more=el('button',{class:'linkbtn news-more','aria-expanded':'false','aria-controls':'news-l',onclick:()=>{box.querySelectorAll('li[hidden]').forEach(l=>l.hidden=false);more.remove();fixLinks(box)}},`${Math.min(items.length,6)-3}개 더 보기`);box.append(more)}
   return box}
 view('home','',main=>{
+  const last=LS.get('mc_last',null),cont=last&&VIEWS[last.id]?last:null,fresh=isFirstVisit();
   main.append(el('section',{class:'hero'},el('div',{class:'hero-in'},
     el('p',{class:'eyebrow'},'무료 음악 연습실 · Yoon Joosung Music Academy'),
     el('h1',{},'윤주성 음악교실'),
     el('p',{class:'lead'},'청음, 리듬, 시창, 악보 읽기를 매일 조금씩. 회원가입 없이 휴대폰과 아이패드에서 바로 연습하세요.'),
-    el('div',{class:'row'},el('a',{class:'btn primary big',href:'#practice'},'연습 시작하기'),el('a',{class:'btn big',href:'#metronome'},'메트로놈'),el('a',{class:'btn big',href:'#test'},'내 청음 레벨 테스트')),
+    cont?el('div',{class:'row'},el('a',{class:'btn primary big cont-btn',href:'#'+cont.id},'이어서 하기 · '+(cont.title||'지난 연습')),el('a',{class:'btn big',href:'#practice'},'다른 연습 고르기'),el('a',{class:'btn big',href:'#metronome'},'메트로놈'))
+      :el('div',{class:'row'},el('a',{class:'btn primary big',href:'#practice'},'연습 시작하기'),el('a',{class:'btn big',href:'#metronome'},'메트로놈'),el('a',{class:'btn big',href:'#test'},'내 청음 레벨 테스트')),
     el('div',{class:'hero-staff',html:'<svg viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1"><path d="M0 10H600M0 22H600M0 34H600M0 46H600M0 58H600"/></g><g fill="currentColor"><ellipse cx="90" cy="52" rx="7" ry="5" transform="rotate(-20 90 52)"/><ellipse cx="170" cy="40" rx="7" ry="5" transform="rotate(-20 170 40)"/><ellipse cx="250" cy="28" rx="7" ry="5" transform="rotate(-20 250 28)"/><ellipse cx="330" cy="40" rx="7" ry="5" transform="rotate(-20 330 40)"/><ellipse cx="410" cy="16" rx="7" ry="5" transform="rotate(-20 410 16)"/><ellipse cx="490" cy="28" rx="7" ry="5" transform="rotate(-20 490 28)"/></g><g stroke="currentColor" stroke-width="1.6"><path d="M96 50V14M176 38V2M256 26V-10M336 38V2M416 14V-22M496 26V-10"/></g></svg>'}))));
-  const nb=newsBand();if(nb)main.append(nb);
-  main.append(dashboard());
+  // a first-time visitor has nothing to compare 'new' against: skip the news band and count everything up to now as seen
+  if(fresh)LS.set('mc_news_seen',NEWS[0][0]);else{const nb=newsBand();if(nb)main.append(nb)}
+  main.append(fresh?welcome():dashboard());
   const ih=installHint();if(ih)main.append(ih);
   main.append(el('h2',{class:'sec'},'연습문제'));
   main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제 5개, 1분 도전'),card('#test','target','청음 실력 테스트','12문제 3분, 내 레벨과 추천 연습'),card('#course','steps','단계별 코스','처음이라면 여기부터: 음정·화음 10레벨'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기, 10단계'),card('#ear-int','interval','음정','장·단·완전 음정, 상행·하행·화성'),card('#ear-chd','chord','화음','3화음부터 7화음 16종, 전위 선택'),card('#ear-scl','scale','음계','장·단음계와 교회선법'),card('#sing','sing','시창','8레벨 × 문제 100개, 마이크로 확인')));
@@ -2573,6 +2576,20 @@ function recommend(){const out=[];const add=(id,title,why)=>{if(VIEWS[id]&&!out.
   if(!co)add('course','단계별 코스','쉬운 음정부터 한 단계씩, 별 모으기');
   add('ear-chd','화음 청음','메이저·마이너부터 7화음까지');add('func','기능 청음','조성 안에서 음 찾기, 멜로디 받아쓰기의 바탕');
   return out}
+// first visit (nothing practiced on this device yet): three ways in instead of an empty dashboard
+function isFirstVisit(){if(LS.get('mc_welcome_off',0)||LS.get('mc_last',null))return false;const a=LS.get('mc_act',null)||{};if(Object.keys(a).length)return false;
+  return !Object.keys(LS.get('er_stats',{})).length&&!Object.keys(LS.get('er_days',{})).length}
+function welcome(){
+  const path=(n,icon,t,d,...links)=>el('li',{class:'path'},el('span',{class:'path-n','aria-hidden':'true'},n),el('div',{class:'path-b'},el('h3',{class:'path-t'},el('span',{class:'card-ico',html:ico(icon)}),t),el('p',{class:'path-d'},d),el('div',{class:'row path-go'},...links)));
+  const box=el('section',{class:'panel welcome','aria-labelledby':'wel-h'},
+    el('div',{class:'wel-head'},el('div',{},el('div',{class:'dash-k'},'처음 오셨나요?'),el('h2',{id:'wel-h',class:'wel-t'},'이 셋 중 하나로 시작해 보세요')),
+      el('button',{class:'btn wel-x',type:'button','aria-label':'시작 안내 닫기',onclick:()=>{LS.set('mc_welcome_off',1);box.replaceWith(dashboard())}},'닫기')),
+    el('ol',{class:'paths'},
+      path('1','target','내 귀 실력부터 알아보기','12문제 3분이면 끝나요. 결과에 맞춰 무엇을 연습할지 알려 드려요.',el('a',{class:'btn primary',href:'#test'},'청음 테스트 시작')),
+      path('2','cap','이론을 처음부터 차근차근','오선과 음표부터 한 편에 5분. 읽고, 소리 듣고, 문제로 확인해요.',el('a',{class:'btn',href:'#learn-staff'},'레슨 1편 보기'),el('a',{class:'btn',href:'#learn'},'레슨 목록')),
+      path('3','metro','연습할 때 바로 쓰는 도구','설치 없이 지금 켜서 쓰는 메트로놈과 악기 튜너예요.',el('a',{class:'btn',href:'#metronome'},'메트로놈'),el('a',{class:'btn',href:'#tuner'},'튜너'))),
+    el('p',{class:'note wel-foot'},'회원가입 없이 쓰고, 연습 기록은 이 기기에만 저장돼요. 한 문제라도 풀면 여기에 오늘의 연습 기록이 보여요.'));
+  return box}
 function dashboard(){
   const a=actLog(),today=dayKey(),n=dayTotal(a,today),goal=LS.get('mc_goal',20),streak=streakDays(a);
   const last=LS.get('mc_last',null);const pct=Math.min(1,n/goal);
@@ -2602,8 +2619,7 @@ function dashboard(){
   const rec=el('div',{class:'rec'},el('div',{class:'dash-k'},'오늘의 추천 연습'),
     el('a',{class:'rec-main',href:'#'+top.id},el('b',{},top.title),el('span',{},top.why),el('i',{'aria-hidden':'true'},'→')));
   const alt=el('div',{class:'row rec-alt'});
-  if(last&&VIEWS[last.id]&&last.id!==top.id)alt.append(el('a',{class:'btn',href:'#'+last.id},'이어서 · '+(last.title||'')));
-  recs.slice(1).filter(r=>!(last&&r.id===last.id)).slice(0,last&&VIEWS[last.id]&&last.id!==top.id?1:2).forEach(r=>alt.append(el('a',{class:'btn',href:'#'+r.id,title:r.why},r.title)));
+  recs.slice(1).filter(r=>!(last&&r.id===last.id)).slice(0,2).forEach(r=>alt.append(el('a',{class:'btn',href:'#'+r.id,title:r.why},r.title)));
   rec.append(alt);box.append(rec);
   box.append(el('div',{class:'dash-goal'},el('span',{},'하루 목표'),seg([[10,'10'],[20,'20'],[40,'40'],[60,'60']],goal,v=>{LS.set('mc_goal',v);box.replaceWith(dashboard())}),el('span',{class:'note'},'문제')));
   return box}

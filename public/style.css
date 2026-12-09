@@ -292,6 +292,13 @@ input[type=range]{width:100%;accent-color:var(--accent);height:36px}
 @media (max-width:560px){.term{grid-template-columns:1fr auto}.term-m{grid-column:1/-1;grid-row:2}}
 .prose p{margin:0;max-width:65ch}.prose ul{margin:0;padding-left:18px}
 footer{max-width:760px;margin:0 auto;padding-block:8px 32px;font-size:.78rem;color:var(--muted);line-height:1.9}footer a{color:inherit}
+.welcome{gap:12px}.wel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.wel-t{margin:2px 0 0;font-size:1.2rem;line-height:1.35}.wel-x{flex:none;font-size:.88rem;padding:8px 12px}
+.paths{list-style:none;margin:0;padding:0;display:grid;gap:10px}.path{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg,transparent);min-width:0}
+.path-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.9rem}
+.path-b{min-width:0;display:flex;flex-direction:column;gap:4px}.path-t{margin:0;font-size:1rem;display:flex;align-items:center;gap:6px}.path-t .card-ico{width:22px;height:22px}.path-t .card-ico svg{width:22px;height:22px}
+.path-d{margin:0;font-size:.9rem;color:var(--muted);line-height:1.5}.path-go{gap:8px;margin-top:4px;flex-wrap:wrap}.path-go .btn{font-size:.9rem;padding:8px 14px}
+.wel-foot{margin:0}
+@media (min-width:900px){.paths{grid-template-columns:repeat(3,1fr)}.path{flex-direction:column}}
 .dash{gap:14px}.dash-head{display:flex;gap:16px;align-items:center}
 .ring{position:relative;width:84px;height:84px;flex:none}.ring svg{width:84px;height:84px}.ring circle{fill:none;stroke-width:8}.ring-bg{stroke:var(--accent-soft)}.ring-fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s}
 .ring-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.ring-t b{font-size:1.35rem;font-family:var(--f-display)}.ring-t span{font-size:.72rem;color:var(--muted);margin-top:2px}
