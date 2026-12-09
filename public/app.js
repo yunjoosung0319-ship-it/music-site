@@ -2297,7 +2297,7 @@ const TUNINGS={chrom:{ko:'자동(모든 음)',s:[]},guitar:{ko:'기타',s:[['6�
  bass:{ko:'베이스',fold:true,note:'베이스 낮은 줄은 마이크가 잘 못 잡아서, 한 옥타브 위 소리(배음)로도 맞춰 줘요.',s:[['4번 E1',28],['3번 A1',33],['2번 D2',38],['1번 G2',43]]},uke:{ko:'우쿨렐레',s:[['4번 G4',67],['3번 C4',60],['2번 E4',64],['1번 A4',69]]},
  violin:{ko:'바이올린',s:[['G3',55],['D4',62],['A4',69],['E5',76]]},cello:{ko:'첼로',s:[['C2',36],['G2',43],['D3',50],['A3',57]]}};
 function tunerView(main,fixed){
-  const st=Object.assign({a4:440,names:'en',inst:'chrom'},LS.get('mc_tuner',{}));if(fixed)st.inst=fixed;if(!TUNINGS[st.inst])st.inst='chrom';st.a4=Math.max(415,Math.min(466,st.a4|0||440));const save=()=>LS.set('mc_tuner',st);
+  const st=Object.assign({a4:440,names:'en',inst:'chrom',refTone:'tone',refMode:'hold'},LS.get('mc_tuner',{}));if(fixed)st.inst=fixed;if(!TUNINGS[st.inst])st.inst='chrom';st.a4=Math.max(415,Math.min(466,st.a4|0||440));const save=()=>LS.set('mc_tuner',st);
   let on=false,smooth=null,refNodes=null,hist=[],lastT=0,fade=0,done=new Set(),hold=null,tunedAt=null;// tunedAt: log one finished tuning per instrument per visit
   main.append(fixed?pageHead(TUNINGS[fixed].ko+' 튜너',`마이크를 켜고 줄을 하나씩 튕기면 가장 가까운 줄을 찾아 높은지 낮은지 알려 줘요. 표준 튜닝: ${TUNINGS[fixed].s.map(x=>x[0].split(' ').pop()).join(' ')}`,['튜너','#tuner']):pageHead('튜너','마이크로 소리를 듣고 음 높이를 알려줘요. 악기를 고르면 가장 가까운 줄을 찾아 맞춰 줘요.',null));
   const p=el('div',{class:'panel tuner'});main.append(p);
@@ -2329,18 +2329,29 @@ function tunerView(main,fixed){
       seg([[440,'440'],[442,'442'],[443,'443'],[445,'445']],st.a4,v=>{st.a4=v;save();drawOpts()})));
     opts.append(el('p',{class:'note'},'보통 440Hz, 오케스트라·합창은 442~443Hz를 많이 써요.'));
     opts.append(el('div',{class:'ctl-row'},el('span',{class:'lbl'},'음 이름'),seg([['en','C D E'],['ko','도 레 미']],st.names,v=>{st.names=v;save();drawOpts();drawStrings()})));
-    opts.append(el('h2',{},'기준음 틀기'),el('p',{class:'note'},'누르면 계속 울리고, 한 번 더 누르면 멈춰요. 악기를 고르면 위에 줄별 기준음 버튼이 생겨요.'));
+    opts.append(el('h2',{},'기준음 틀기'),
+      el('div',{class:'ctl-row'},el('span',{class:'lbl'},'소리'),seg([['tone','전자음'],['piano','피아노']],st.refTone,v=>{st.refTone=v;save();stopRef();drawOpts()})),
+      el('div',{class:'ctl-row'},el('span',{class:'lbl'},'울리기'),seg([['hold','계속'],['once','한 번']],st.refMode,v=>{st.refMode=v;save();stopRef();drawOpts()})),
+      el('p',{class:'note'},(st.refMode==='hold'?(st.refTone==='piano'?'누르면 피아노로 2초쯤마다 다시 쳐 주고, 한 번 더 누르면 멈춰요.':'누르면 계속 울리고, 한 번 더 누르면 멈춰요.'):'누르면 한 번만 울리고 저절로 멈춰요.')+' 악기를 고르면 위에 줄별 기준음 버튼이 생겨요.'));
     const g=el('div',{class:'refgrid'});[['A4',69],['C4',60],['B♭3 (관악)',58],['F4 (호른)',65],['E♭4 (알토 색소폰)',63]].forEach(([l,m])=>g.append(el('button',{class:'tog','aria-pressed':'false',onclick:e=>ref(m,e.currentTarget)},l)));
     opts.append(g);}
-  function stopRef(){if(refNodes){const t=ctx.currentTime;try{refNodes.g.gain.cancelScheduledValues(t);refNodes.g.gain.setValueAtTime(refNodes.g.gain.value,t);refNodes.g.gain.linearRampToValueAtTime(0,t+.04)}catch(e){}
+  function stopRef(){if(refNodes){clearInterval(refNodes.iv);clearTimeout(refNodes.to);const t=ctx.currentTime;try{refNodes.g.gain.cancelScheduledValues(t);refNodes.g.gain.setValueAtTime(refNodes.g.gain.value,t);refNodes.g.gain.linearRampToValueAtTime(0,t+.04)}catch(e){}
       refNodes.o.forEach(o=>{try{o.stop(t+.05)}catch(e){}});refNodes.btn.setAttribute('aria-pressed','false');refNodes=null}}
-  function ref(m,b){audio();const was=refNodes&&refNodes.m===m&&refNodes.btn===b;stopRef();if(was)return;
+  // piano reference: the nearest Salamander sample, retuned to the chosen A4 (442 etc.) with a fractional playback rate
+  function pianoStrike(mf,g){let s=SAMPLES[0];for(const x of SAMPLES)if(Math.abs(x-mf)<Math.abs(s-mf))s=x;const b=BUF[s];if(!b)return null;
+    const src=ctx.createBufferSource();src.buffer=b;src.playbackRate.value=Math.pow(2,(mf-s)/12);const v=ctx.createGain();v.gain.value=(NORM[s]||1)*2.6;src.connect(v);v.connect(g);src.start();return src}
+  async function ref(m,b){audio();const was=refNodes&&refNodes.m===m&&refNodes.btn===b;stopRef();if(was)return;
+    if(st.refTone==='piano'){const mf=m+12*Math.log2(st.a4/440),g=ctx.createGain();g.connect(master);const node={m,o:[],g,btn:b};refNodes=node;b.setAttribute('aria-pressed','true');
+      await Promise.race([loadPiano(),new Promise(r=>setTimeout(r,4000))]);if(refNodes!==node)return;
+      const strike=()=>{const src=pianoStrike(mf,g);if(src){node.o.push(src);if(node.o.length>3)node.o.shift()}};
+      g.gain.value=1;strike();if(!node.o.length){stopRef();st.refTone='tone';save();drawOpts();return ref(m,b)}
+      if(st.refMode==='hold')node.iv=setInterval(strike,1800);else node.to=setTimeout(()=>{if(refNodes===node)stopRef()},2600);return}
     const f=st.a4*Math.pow(2,(m-69)/12),t=ctx.currentTime;const g=ctx.createGain();g.connect(master);const o1=ctx.createOscillator();o1.frequency.value=f;
     // low strings (bass, cello, guitar 6th) sit below what phone speakers play, so they get a brighter, filtered saw:
     // the overtones carry the pitch even when the fundamental is inaudible. Short fades stop start/stop clicks.
     let lvl=.18;if(f<150){o1.type='sawtooth';const lp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.Q.value=.4;hp.type='highpass';hp.frequency.value=160;hp.Q.value=.5;o1.connect(hp);hp.connect(lp);lp.connect(g);lvl=.11}else{o1.type='triangle';o1.connect(g)}
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lvl,t+.02);o1.start(t);
-    refNodes={m,o:[o1],g,btn:b};b.setAttribute('aria-pressed','true');}
+    refNodes={m,o:[o1],g,btn:b};b.setAttribute('aria-pressed','true');if(st.refMode==='once'){const node=refNodes;node.to=setTimeout(()=>{if(refNodes===node)stopRef()},2000)}}
   function reset(){smooth=null;hist=[];note.textContent='–';cents.textContent='';hint.textContent='';target.textContent='';needle.style.left='50%';p.classList.remove('intune','stale')}
   // steadier needle: median of the last 5 readings, then smoothing that follows fast when the pitch really moves
   function show(f){const now=performance.now();
@@ -2395,7 +2406,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-09','tuner','튜너 기준음 피아노 소리','기준음을 피아노로 듣기(442Hz 등 기준에 맞춰 조율), 한 번만 울리기 선택'],['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
