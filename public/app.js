@@ -214,7 +214,7 @@ function installHint(){
   return box}
 
 // ---------- activity log (dashboard) ----------
-const ACT_PAGES=['chordsym','clap','rdict','singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
+const ACT_PAGES=['pitch','chordsym','clap','rdict','singint','review','daily','test','exam','course','kbd','func','rhythm','ear-int','ear-chd','ear-inv','ear-scl','ear-prg','ear-mel','sing','staff'];
 const dayKey=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 function actLog(){let a=LS.get('mc_act',null);if(!a){a={};const old=LS.get('er_days',{});for(const[d,n]of Object.entries(old))a[d]={ear:n};LS.set('mc_act',a)}return a}
 // rhythm accuracy across rhythm pages: src = listen | tap | clap; err = mean timing error in ms (tap/clap)
@@ -1003,6 +1003,72 @@ view('test','청음 실력 테스트',main=>{
     const set=cSet(TPLAN[S.i][0],CTRACKS[TPLAN[S.i][0]].levels[TPLAN[S.i][1]]);const k=parseInt(e.key,10);if(k>=1&&k<=Math.min(9,set.length)&&!S.done)answer(set[k-1])};
   document.addEventListener('keydown',onKey);render();
   return()=>{document.removeEventListener('keydown',onKey);clearTimeout(timer)}});
+
+// ===== perfect-pitch test (M35): one piano note, name it with no reference. 12 notes, ear-reset run before each =====
+const PP_LEN=12,PP_LO=48,PP_HI=83,PP_PLAYS=2;
+const PP_NAMES=[['도','C'],['도♯','C♯'],['레','D'],['레♯','E♭'],['미','E'],['파','F'],['파♯','F♯'],['솔','G'],['솔♯','A♭'],['라','A'],['라♯','B♭'],['시','B']];
+const PP_BLACK=[1,3,6,8,10];
+// grades by exact answers; wording stays a reference, never a diagnosis
+const PP_GRADES=[[11,'절대음감에 가까워요','기준음 없이 들은 음 이름을 거의 다 맞혔어요. 음높이를 소리 그대로 기억하는 편이에요.'],
+  [8,'음높이 기억이 좋은 편','많이 맞혔고 틀려도 가까운 음이 많아요. 피아노 소리에 익숙한 귀예요.'],
+  [4,'보통','몇 개는 맞혔어요. 대부분의 음악가가 이 범위예요. 음악에서 중요한 건 음과 음 사이를 듣는 상대음감이에요.'],
+  [0,'상대음감 쪽','기준음 없이 음 이름을 맞히기는 원래 어려워요. 상대음감(음정 듣기)은 연습하면 누구나 늘어요.']];
+function ppGrade(c){return PP_GRADES.find(g=>c>=g[0])}
+// pitch-class distance on the circle of semitones (0..6)
+function ppDist(a,b){const d=Math.abs(((a-b)%12+12)%12);return Math.min(d,12-d)}
+// question notes: spread over 3 octaves, no pitch class twice in a row, never within a 3rd of the last note (harder to lean on the previous one)
+function ppBuild(r=Math.random){const out=[];let prev=null;
+  while(out.length<PP_LEN){const m=PP_LO+Math.floor(r()*(PP_HI-PP_LO+1));if(prev!=null&&(ppDist(m,prev)<3||Math.abs(m-prev)<5))continue;out.push(m);prev=m}return out}
+// short random chromatic run in a different register, then silence: wipes the last note from short-term memory
+function ppReset(r=Math.random){const base=56+Math.floor(r()*12);const ev=[];for(let i=0;i<7;i++)ev.push({at:i*.07,dur:.12,notes:[base+Math.floor(r()*14)-7],vel:.45});return ev}
+const ppName=m=>PP_NAMES[((m%12)+12)%12];
+const ppOct=m=>Math.floor(m/12)-1;
+
+view('pitch','절대음감 테스트',main=>{
+  main.append(pageHead('절대음감 테스트','피아노 음 하나를 듣고 기준음 없이 음 이름을 맞혀 보세요. 12문제, 2분이면 돼요. 문제 사이에 짧은 소리로 앞 음의 기억을 지워서 앞 문제와 비교해 맞히기 어렵게 했어요.',['연습문제','#practice']));
+  const box=el('section',{class:'panel'});main.append(box);
+  const rec=LS.get('mc_pitch',{});const cfg=Object.assign({reset:true},LS.get('mc_pitch_cfg',{}));
+  let S=null,timer=null;
+  function start(){clearTimeout(timer);S={qs:ppBuild(),i:0,res:[],plays:0,done:false};render();setTimeout(play,250)}
+  function play(){if(!S||S.done||S.plays>=PP_PLAYS||S.c!=null)return;S.plays++;const m=S.qs[S.i];
+    const lead=cfg.reset&&S.plays===1?ppReset():[];const t0=lead.length?1.3:0;playEvents([...lead,{at:t0,dur:1.6,notes:[m],vel:.82}]);render()}
+  function answer(pc){if(!S||S.done)return;const m=S.qs[S.i];const d=ppDist(pc,m%12);S.done=true;S.res.push({m,pc,ok:d===0,near:d===1});logAct('ear');render();
+    timer=setTimeout(next,d===0?900:1700)}
+  function next(){clearTimeout(timer);if(!S)return;if(S.i>=PP_LEN-1){finish();return}S.i++;S.plays=0;S.done=false;stopAll();render();setTimeout(play,200)}
+  function finish(){const c=S.res.filter(x=>x.ok).length,n=S.res.filter(x=>x.near).length;S.c=c;S.near=n;
+    const r=LS.get('mc_pitch',{});r.last=c;r.best=Math.max(r.best||0,c);r.at=dayKey();r.n=(r.n||0)+1;LS.set('mc_pitch',r);Object.assign(rec,r);render()}
+  function keys(dis){const g=el('div',{class:'pp-keys',role:'group','aria-label':'음 이름 고르기'});
+    PP_NAMES.forEach(([ko,en],pc)=>g.append(el('button',{class:'pp-k'+(PP_BLACK.includes(pc)?' blk':''),disabled:dis,'data-pc':pc,onclick:()=>answer(pc)},el('b',{},ko),el('span',{},en))));return g}
+  function render(){box.innerHTML='';
+    if(!S){box.append(el('div',{class:'test-intro'},
+        el('ul',{class:'test-steps'},el('li',{},el('b',{},'12문제'),' 피아노 음이 하나씩 나와요(낮은 도~높은 시, 3옥타브)'),el('li',{},el('b',{},'2번까지'),' 문제마다 두 번 들을 수 있어요'),el('li',{},el('b',{},'결과'),' 맞힌 개수, 반음 차이로 아깝게 틀린 개수, 문제별 다시 듣기')),
+        rec.best!=null?el('p',{class:'note'},`내 최고 ${rec.best}/12 · 지난번 ${rec.last}/12`):null,
+        el('div',{class:'row'},tog('문제 사이 귀 리셋 소리',cfg.reset,()=>{cfg.reset=!cfg.reset;LS.set('mc_pitch_cfg',cfg);render()})),
+        el('p',{class:'note'},'악기나 튜너 없이, 흥얼거려서 음을 찾지 말고 들은 느낌대로 고르세요. 결과는 재미로 보는 참고용이에요.'),
+        el('div',{class:'row'},el('button',{class:'btn primary big',onclick:start},'▶ 테스트 시작'))));return}
+    if(S.c!=null){const g=ppGrade(S.c);
+      box.append(el('div',{class:'result-big test-res',tabindex:'-1'},el('b',{},`${S.c} / ${PP_LEN}`),el('span',{class:'grade'},g[1])),
+        el('p',{class:'test-sum'},g[2]),
+        el('div',{class:'test-split'},el('span',{},'정확히 ',el('b',{},S.c+'개')),el('span',{},'반음 차이 ',el('b',{},S.near+'개'))),
+        el('div',{class:'row'},el('button',{class:'btn primary',onclick:()=>go('ear-int')},'상대음감 연습: 음정 청음 →'),el('button',{class:'btn',onclick:start},'다시 하기'),
+          shareBtn(`절대음감 테스트 ${S.c}/12 · ${g[1]} (반음 차이 ${S.near}개) 너는 몇 개?`)));
+      const ol=el('ol',{class:'test-review'});
+      S.qs.forEach((m,i)=>{const r=S.res[i];const [ko,en]=ppName(m),[mk]=ppName(r.pc);ol.append(el('li',{class:r.ok?'ok':'no'},
+        el('button',{class:'play sm','aria-label':`${i+1}번 다시 듣기`,html:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',onclick:()=>playEvents([{at:0,dur:1.4,notes:[m],vel:.82}])}),
+        el('span',{class:'tr'},`${ko}(${en}${ppOct(m)})`),
+        el('span',{class:'an'},r.ok?'✓ 정답':`✗ 내 답 ${mk}${r.near?' · 반음 차이':''}`)))});
+      box.append(el('h2',{class:'h3'},'문제별 다시 듣기'),ol,
+        el('p',{class:'note'},'절대음감이 없어도 음악을 잘하는 데 문제없어요. 노래·연주·작곡에 필요한 건 음과 음 사이를 듣는 힘이고, 그건 연습으로 늘어요.'));
+      setTimeout(()=>{const h=box.querySelector('.result-big');if(h)h.focus({preventScroll:true})},0);return}
+    const r=S.done?S.res[S.res.length-1]:null;
+    box.append(el('div',{class:'row',style:'justify-content:space-between;align-items:baseline'},el('h2',{class:'h3'},`${S.i+1}번 음`),el('span',{class:'note'},`${S.i+1} / ${PP_LEN}`)),
+      el('div',{class:'prog'},el('i',{style:`width:${S.i/PP_LEN*100}%`})),
+      el('div',{class:'row'},el('button',{class:'btn primary',onclick:play,disabled:S.plays>=PP_PLAYS||S.done},S.plays?`▶ 한 번 더 듣기 (${PP_PLAYS-S.plays}번 남음)`:'▶ 듣기')),
+      keys(S.done),
+      el('p',{class:'feedback'+(r?(r.ok?' good':' bad'):''),role:'status'},r?(r.ok?`정답! ${ppName(r.m)[0]}(${ppName(r.m)[1]})`:`정답은 ${ppName(r.m)[0]}(${ppName(r.m)[1]})${r.near?' · 반음 차이로 아까워요':''}`):''));
+    if(r){const k=box.querySelector(`.pp-k[data-pc="${r.m%12}"]`);if(k)k.classList.add('ans');if(!r.ok){const w=box.querySelector(`.pp-k[data-pc="${r.pc}"]`);if(w)w.classList.add('wrong')}}}
+  render();
+  return()=>{clearTimeout(timer)}});
 
 // ===== daily challenge (18): 5 questions a day, the same for everyone on that date, streak + emoji share =====
 const DLEN=5,DPLAYS=2;
@@ -2460,7 +2526,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-10','course','연습 끝 화면 새 모양','레벨 연습 7가지 결과 화면을 하나로: 틀린 문제를 ▶로 바로 다시 듣고, 다음에 할 연습을 추천해 줘요'],['2026-12-10','practice','인터넷이 약하거나 끊겨도 연습','한 번 열어 본 사이트는 오프라인에서도 연습 그대로, 인터넷이 느리면 저장된 화면을 먼저 보여 줘요'],['2026-12-09','ear-stats','기록 백업·다른 기기로 옮기기','홈의 "기록 백업·옮기기"에서 파일로 내보내고, 새 기기에서 가져오기 전에 내용을 미리 확인, 7일 안에 되돌리기'],['2026-12-09','tuner','튜너 기준음 피아노 소리','기준음을 피아노로 듣기(442Hz 등 기준에 맞춰 조율), 한 번만 울리기 선택'],['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-10','pitch','절대음감 테스트','피아노 음 하나를 듣고 기준음 없이 음 이름 맞히기. 12문제 2분, 문제별 다시 듣기'],['2026-12-10','course','연습 끝 화면 새 모양','레벨 연습 7가지 결과 화면을 하나로: 틀린 문제를 ▶로 바로 다시 듣고, 다음에 할 연습을 추천해 줘요'],['2026-12-10','practice','인터넷이 약하거나 끊겨도 연습','한 번 열어 본 사이트는 오프라인에서도 연습 그대로, 인터넷이 느리면 저장된 화면을 먼저 보여 줘요'],['2026-12-09','ear-stats','기록 백업·다른 기기로 옮기기','홈의 "기록 백업·옮기기"에서 파일로 내보내고, 새 기기에서 가져오기 전에 내용을 미리 확인, 7일 안에 되돌리기'],['2026-12-09','tuner','튜너 기준음 피아노 소리','기준음을 피아노로 듣기(442Hz 등 기준에 맞춰 조율), 한 번만 울리기 선택'],['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
@@ -2492,7 +2558,7 @@ view('home','',main=>{
   main.append(fresh?welcome():dashboard());
   const ih=installHint();if(ih)main.append(ih);
   main.append(el('h2',{class:'sec'},'연습문제'));
-  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제 5개, 1분 도전'),card('#test','target','청음 실력 테스트','12문제 3분, 내 레벨과 추천 연습'),card('#course','steps','단계별 코스','처음이라면 여기부터: 음정·화음 10레벨'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기, 10단계'),card('#ear-int','interval','음정','장·단·완전 음정, 상행·하행·화성'),card('#ear-chd','chord','화음','3화음부터 7화음 16종, 전위 선택'),card('#ear-scl','scale','음계','장·단음계와 교회선법'),card('#sing','sing','시창','8레벨 × 문제 100개, 마이크로 확인')));
+  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제 5개, 1분 도전'),card('#test','target','청음 실력 테스트','12문제 3분, 내 레벨과 추천 연습'),card('#pitch','ear','절대음감 테스트','피아노 음 하나 듣고 음 이름 맞히기, 2분'),card('#course','steps','단계별 코스','처음이라면 여기부터: 음정·화음 10레벨'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기, 10단계'),card('#ear-int','interval','음정','장·단·완전 음정, 상행·하행·화성'),card('#ear-chd','chord','화음','3화음부터 7화음 16종, 전위 선택'),card('#ear-scl','scale','음계','장·단음계와 교회선법'),card('#sing','sing','시창','8레벨 × 문제 100개, 마이크로 확인')));
   main.append(el('h2',{class:'sec'},'도구'));
   main.append(el('div',{class:'cards'},card('#metronome','metro','메트로놈','강세 패턴·점점 빠르게'),card('#tuner','tuner','튜너','기타·우쿨렐레·바이올린 줄 맞추기')));
   main.append(el('h2',{class:'sec'},'배우기'));
@@ -2501,7 +2567,7 @@ view('home','',main=>{
 
 view('practice','연습문제',main=>{
   main.append(pageHead('연습문제','무엇부터 할지 모르겠다면 리듬 1단계와 음정부터 시작해 보세요.',['홈','#home']));
-  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#clap','rhythm','박수로 리듬 치기','듣고 따라 치면 마이크가 채점'),card('#rdict','rhythm','리듬 받아쓰기','듣고 음표로 직접 적기'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#chordsym','keys','코드 이름 읽기','Cm7♭5·G7sus4·C/E 구성음 누르기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
+  main.append(el('div',{class:'cards'},card('#daily','spark','오늘의 청음 5문제','매일 새 문제, 1분 도전'),card('#review','redo','틀린 문제 복습','틀린 소리만 모아 다시, 두 번 맞히면 졸업'),card('#plan','steps','청음 독학 4주 계획','하루 15분, 무엇부터 할지 순서대로'),card('#test','target','청음 실력 테스트','12문제로 내 레벨 확인'),card('#pitch','ear','절대음감 테스트','기준음 없이 음 이름 맞히기, 12문제'),card('#exam','cap','모의 청음 시험','20문제 15분, 영역별 채점표'),card('#course','steps','단계별 코스','음정·화음 각 10레벨, 별 모으기'),card('#rhythm','rhythm','리듬','듣고 고르기 · 보고 치기'),card('#clap','rhythm','박수로 리듬 치기','듣고 따라 치면 마이크가 채점'),card('#rdict','rhythm','리듬 받아쓰기','듣고 음표로 직접 적기'),card('#ear-int','interval','음정','두 음 사이의 거리 듣기'),card('#ear-chd','chord','화음','코드 성질 듣기'),card('#ear-scl','scale','음계','음계 종류 듣기'),card('#func','target','기능 청음','조성 안에서 몇 번째 음인지'),card('#kbd','keys','건반 청음','건반으로 음·리듬 받아쓰기'),card('#chordsym','keys','코드 이름 읽기','Cm7♭5·G7sus4·C/E 구성음 누르기'),card('#sing','sing','시창','악보 보고 노래하기'),card('#singint','sing','음정 부르기','기준음 듣고 음정을 목소리로')));
   main.append(el('h2',{class:'sec'},'청음 더 하기'));
   main.append(el('div',{class:'cards'},card('#ear-inv','inv','전위','기본형·1·2·3전위 구분'),card('#ear-prg','prog','코드 진행','장·단조·세컨더리·ii–V–I'),card('#ear-mel','melody','멜로디 받아쓰기','계이름으로 받아쓰기'),card('#staff','staff','음표 읽기','오선 위 음 이름 맞히기'),card('#ear-stats','chart','내 기록','청음 정답률과 약점')));
 });

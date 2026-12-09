@@ -307,6 +307,11 @@ footer{max-width:760px;margin:0 auto;padding-block:8px 32px;font-size:.78rem;col
 button.rc-chip{cursor:pointer;min-height:44px}button.rc-chip span{color:var(--accent);font-size:.75rem}button.rc-chip:hover{border-color:var(--accent)}
 .rc-next{display:grid;grid-template-columns:1fr auto;grid-template-areas:"k i" "t i" "w i";gap:1px 12px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--bg)}
 .rc-next .rc-k{grid-area:k}.rc-next b{grid-area:t;font-size:.98rem}.rc-next .rc-why{grid-area:w;font-size:.85rem;color:var(--muted)}.rc-next i{grid-area:i;font-style:normal;font-size:1.2rem;color:var(--accent)}.rc-next:hover{border-color:var(--accent)}
+.pp-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media (min-width:700px){.pp-keys{grid-template-columns:repeat(6,1fr)}}
+.pp-k{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;padding:6px 4px}
+.pp-k b{font-size:1.05rem}.pp-k span{font-size:.78rem;color:var(--muted)}.pp-k.blk{background:var(--ink);color:var(--surface);border-color:var(--ink)}.pp-k.blk span{color:inherit;opacity:.75}
+.pp-k:hover:not(:disabled){border-color:var(--accent)}.pp-k:disabled{cursor:default;opacity:.55}
+.pp-k.ans{opacity:1;outline:3px solid var(--good);outline-offset:1px}.pp-k.wrong{opacity:1;outline:3px solid var(--bad);outline-offset:1px}
 .dash{gap:14px}.dash-head{display:flex;gap:16px;align-items:center}
 .ring{position:relative;width:84px;height:84px;flex:none}.ring svg{width:84px;height:84px}.ring circle{fill:none;stroke-width:8}.ring-bg{stroke:var(--accent-soft)}.ring-fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .6s}
 .ring-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.ring-t b{font-size:1.35rem;font-family:var(--f-display)}.ring-t span{font-size:.72rem;color:var(--muted);margin-top:2px}
