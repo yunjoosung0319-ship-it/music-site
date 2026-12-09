@@ -650,13 +650,21 @@ const CATS=[['int','음정'],['chd','화음'],['inv','전위'],['scl','음계'],
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function safeLabel(k){try{return labelFor(k)}catch(e){return k}}
 function backupKeys(){const out=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(mc_|er_)/.test(k))out.push(k)}}catch(e){}return out.sort()}
-function exportData(){const data={};backupKeys().forEach(k=>{try{data[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});
+function exportData(){const data=currentData();
   const blob=new Blob([JSON.stringify({app:'music.yoonjoosung.com',v:1,at:new Date().toISOString(),data},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='music-practice-backup-'+dayKey()+'.json';document.body.append(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function parseBackup(txt){let o;try{o=JSON.parse(txt)}catch(e){return null}
   if(!o||typeof o!=='object'||!o.data||typeof o.data!=='object'||Array.isArray(o.data))return null;
-  const d={};for(const[k,v]of Object.entries(o.data))if(/^(mc_|er_)[a-z_0-9]{1,40}$/.test(k))d[k]=v;return Object.keys(d).length?d:null}
+  const d={};for(const[k,v]of Object.entries(o.data))if(/^(mc_|er_)[a-z_0-9]{1,40}$/.test(k))d[k]=v;if(!Object.keys(d).length)return null;
+  const at=typeof o.at==='string'&&/^\d{4}-\d\d-\d\d/.test(o.at)?o.at.slice(0,10):'';return {d,at}}
+// what a set of records holds, in learner terms (solved count, practice days, last day, levels with stars)
+function bkSummary(d){const a=(d.mc_act&&typeof d.mc_act==='object')?d.mc_act:Object.fromEntries(Object.entries(d.er_days||{}).map(([k,n])=>[k,{ear:+n||0}]));
+  const ds=Object.keys(a).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&a[k]&&typeof a[k]==='object'&&dayTotal(a,k)>0).sort();
+  let st=0;for(const k of ['mc_course','mc_func','mc_kbd','mc_clap','mc_rdict','mc_chordsym']){const o=d[k];if(!o)continue;const add=x=>Object.values((x&&x.stars)||{}).forEach(v=>st+=(+v||0));if(k==='mc_course'){add(o.int);add(o.chd)}else add(o)}
+  return {n:ds.reduce((x,k)=>x+dayTotal(a,k),0),days:ds.length,last:ds[ds.length-1]||'',stars:st}}
+function bkLine(m){return m.n||m.days?`푼 문제 ${m.n}개 · 연습한 날 ${m.days}일${m.last?` (마지막 ${+m.last.slice(5,7)}월 ${+m.last.slice(8,10)}일)`:''}${m.stars?` · 별 ${m.stars}개`:''}`:'아직 연습 기록 없음'}
+function currentData(){const out={};backupKeys().forEach(k=>{try{out[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});return out}
 function levelChips(){const out=[];const sum=o=>Object.values((o&&o.stars)||{}).reduce((x,y)=>x+(+y||0),0);
   const c=LS.get('mc_course',null);if(c){if(c.int)out.push(['단계별 코스 · 음정',c.int.lv||1,sum(c.int),30,'course']);if(c.chd)out.push(['단계별 코스 · 화음',c.chd.lv||1,sum(c.chd),30,'course'])}
   const f=LS.get('mc_func',null);if(f)out.push(['기능 청음',f.lv||1,sum(f),24,'func']);
@@ -693,19 +701,27 @@ function renderStats(){const box=$('stats');stats=LS.get('er_stats',{});const ke
     h+=`<details><summary>전체 항목 표 (${keys.length}개)</summary><div style="overflow-x:auto"><table><thead><tr><th>${t('item')}</th><th>${t('tries')}</th><th>${t('acc')}</th><th></th></tr></thead><tbody>`;
     keys.forEach(k=>{const s=stats[k];const p=Math.round(s.c/s.n*100);h+=`<tr><td>${esc(safeLabel(k))}</td><td>${s.n}</td><td>${p}%</td><td><div class="bar"><i class="${p<60?'low':''}" style="width:${p}%"></i></div></td></tr>`});
     h+=`</tbody></table></div></details>`;}
-  h+=`<div class="backup"><div class="note">기록 백업 <small>기록은 이 기기에만 저장돼요. 파일로 내보내면 다른 기기나 새 브라우저에서 가져올 수 있어요.</small></div>
-    <div class="row"><button class="btn" id="exp">내보내기 (파일 저장)</button><label class="btn" for="impf">가져오기</label><input type="file" id="impf" accept="application/json,.json" hidden></div>
-    ${impArm?`<div class="feedback bad" role="alert">이 파일의 기록 ${Object.keys(impArm).length}개 항목으로 지금 기록을 바꿀까요? <button class="btn" id="impok">바꾸기</button> <button class="btn" id="impno">취소</button></div>`:''}
-    ${impMsg?`<p class="note" role="status">${esc(impMsg)}</p>`:''}</div>`;
+  const undo=LS.get('bk_undo',null),undoOk=undo&&undo.data&&Date.now()-undo.t<7*864e5;
+  h+=`<section class="backup" id="backup" aria-labelledby="bk-h"><h2 class="bk-h" id="bk-h">기록 백업 · 다른 기기로 옮기기</h2>
+    <p class="note bk-d">기록은 이 기기의 이 브라우저에만 저장돼요. 파일로 내보내 두면 휴대폰을 바꾸거나 아이패드에서 이어 할 때 그대로 가져올 수 있어요. 푼 문제, 연습한 날, 레벨과 별, 틀린 문제, 설정이 모두 들어가요.</p>
+    <p class="bk-now"><b>이 기기</b> ${esc(bkLine(bkSummary(currentData())))}</p>
+    <div class="row"><button class="btn" id="exp">내보내기 (파일 저장)</button><button class="btn" type="button" id="impl">파일에서 가져오기</button><input type="file" id="impf" accept="application/json,.json" hidden></div>
+    ${impArm?`<div class="feedback bk-ask" role="alert"><p><b>가져올 파일</b>${impArm.at?` (${+impArm.at.slice(5,7)}월 ${+impArm.at.slice(8,10)}일 저장)`:''}: ${esc(bkLine(bkSummary(impArm.d)))}</p><p>가져오면 이 기기의 기록이 파일 내용으로 바뀌어요. 지금 기록은 7일 동안 되돌릴 수 있게 남겨 둬요.</p><div class="row"><button class="btn primary" id="impok">가져오기</button> <button class="btn" id="impno">취소</button></div></div>`:''}
+    ${impMsg?`<p class="note" role="status">${esc(impMsg)}</p>`:''}
+    ${undoOk&&!impArm?`<p class="note bk-undo">가져오기 전 기록(${esc(bkLine(bkSummary(undo.data)))})으로 <button class="linkbtn" id="undo">되돌리기</button></p>`:''}</section>`;
   h+=`<div><button class="btn" id="reset">${resetArm?t('resetQ'):t('reset')}</button></div>`;
   box.innerHTML=h;
   box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   $('exp').onclick=()=>{exportData();impMsg='기록 파일을 저장했어요.';renderStats()};
   $('impf').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>2e6){impMsg='파일이 너무 커요.';renderStats();return}
-    f.text().then(txt=>{const d=parseBackup(txt);if(!d){impArm=null;impMsg='음악교실 기록 파일이 아니에요.'}else{impArm=d;impMsg=''}renderStats()})};
-  if(impArm){$('impok').onclick=()=>{backupKeys().forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const n=Object.keys(impArm).length;
-      Object.entries(impArm).forEach(([k,v])=>LS.set(k,v));impArm=null;stats=LS.get('er_stats',{});days=LS.get('er_days',{});impMsg=`가져왔어요 (${n}개 항목).`;renderStats()};
+    f.text().then(txt=>{const r=parseBackup(txt);if(!r){impArm=null;impMsg='음악교실 기록 파일이 아니에요. 내보내기로 저장한 .json 파일을 골라 주세요.'}else{impArm=r;impMsg=''}e.target.value='';renderStats();const ok=$('impok');if(ok)ok.focus()})};
+  $('impl').onclick=()=>$('impf').click();
+  const replaceAll=d=>{backupKeys().forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});Object.entries(d).forEach(([k,v])=>LS.set(k,v));stats=LS.get('er_stats',{});days=LS.get('er_days',{})};
+  if(impArm){$('impok').onclick=()=>{LS.set('bk_undo',{t:Date.now(),data:currentData()});const m=bkSummary(impArm.d);replaceAll(impArm.d);impArm=null;
+      impMsg=`가져왔어요. ${bkLine(m)}`;renderStats()};
     $('impno').onclick=()=>{impArm=null;impMsg='';renderStats()}}
+  const ub=$('undo');if(ub)ub.onclick=()=>{const u=LS.get('bk_undo',null);if(!u||!u.data)return;replaceAll(u.data);try{localStorage.removeItem('bk_undo')}catch(e){}impMsg='가져오기 전 기록으로 되돌렸어요.';renderStats()};
+  try{if(sessionStorage.getItem('mc_goto')==='backup'){sessionStorage.removeItem('mc_goto');setTimeout(()=>{const b=$('backup');if(!b)return;b.scrollIntoView({block:'start'});$('exp').focus({preventScroll:true})},0)}}catch(e){}
   $('reset').onclick=()=>{if(!resetArm){resetArm=true;renderStats();return}stats={};days={};LS.set('er_stats',stats);LS.set('er_days',days);resetArm=false;renderStats()};}
 
 function render(){
@@ -2406,7 +2422,7 @@ function card(href,icon,title,desc){const nw=href[0]==='#'&&isNew(href.slice(1))
   return el('a',{class:'card'+(nw?' is-new':''),href},el('span',{class:'card-ico',html:ico(icon)}),el('span',{class:'card-t'},title,nw?el('span',{class:'card-new'},'NEW'):null),el('span',{class:'card-d'},desc))}
 
 // what's new: newest first; shown for 21 days after its date, until the learner closes it (comes back when something newer is added)
-const NEWS=[['2026-12-09','tuner','튜너 기준음 피아노 소리','기준음을 피아노로 듣기(442Hz 등 기준에 맞춰 조율), 한 번만 울리기 선택'],['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
+const NEWS=[['2026-12-09','ear-stats','기록 백업·다른 기기로 옮기기','홈의 "기록 백업·옮기기"에서 파일로 내보내고, 새 기기에서 가져오기 전에 내용을 미리 확인, 7일 안에 되돌리기'],['2026-12-09','tuner','튜너 기준음 피아노 소리','기준음을 피아노로 듣기(442Hz 등 기준에 맞춰 조율), 한 번만 울리기 선택'],['2026-12-09','learn','레슨에서 바로 맞춤 연습','3화음·7화음·단음계 레슨의 연습 버튼을 누르면 그 레슨 항목만 골라진 채로 열려요'],['2026-12-09','tuner','튜너 기준음 소리 개선','베이스·첼로 낮은 줄 기준음이 휴대폰 스피커에서도 들리게, 켜고 끌 때 딸깍 소리 없앰'],['2026-12-08','rhythm','리듬 보고 치기 음표별 결과','준비 박·지금 치세요 표시, 음표마다 빠름·느림, 놓친 박 들어 보기'],['2026-12-08','rhythm-clap','박수 리듬 빠르기 선택','느리게·기본·빠르게, 느리게로 익힌 뒤 기본 빠르기로 별 받기'],['2026-12-08','tuner','오늘의 연습에 튜닝 기록','모든 줄을 맞추면 오늘 한 일에 튜닝으로 남아요'],['2026-12-07','staff','악보 읽기 박자 맞춰 읽기','박마다 음표가 바뀌고 다음 박 전에 답하기, 빠르기별 기록'],['2026-12-07','sing','시창 내 노래 다시 듣기','노래 확인 뒤 내 목소리와 정답을 이어 듣기, 기기 밖으로 안 보냄'],['2026-12-07','tuner','튜너 줄별 체크','맞춘 줄에 체크, 다음 줄 안내, 모두 맞추면 완료'],['2026-12-07','sing','시창·악보 읽기에 미니 메트로놈','메트로놈 페이지 설정 그대로, 마이크 켜면 자동 멈춤'],['2026-12-07','metronome','메트로놈 강세·점점 빠르게·소리 빼기','3+2 강세, 자동 빠르기 올림, 조용한 마디로 혼자 박 지키기, 설정 3칸 저장'],['2026-12-06','tuner','튜너 악기별 맞추기','기타·베이스·우쿨렐레·바이올린·첼로 전용 페이지, 줄 자동 인식'],['2026-12-06','sing','시창 반주로 부르기·새 1~2단계','화음 반주와 함께, 1~2단계는 4마디 새 문제 100개'],['2026-12-06','ear-mel','멜로디 받아쓰기 악보 비교','틀리면 정답과 내 답을 악보로 나란히, 각각 듣기'],['2026-12-06','ear-prg','코드 진행 건반으로 보기','정답 뒤 화음마다 보이싱·베이스 라인을 건반에 표시'],['2026-12-05','singint','마이크 판정 개선','시끄러운 곳에서도 음정을 더 정확히, 시작 1초에 주변 소음 측정'],['2026-12-05','chordsym','코드 이름 읽기 연습','코드 이름 보고 건반으로 구성음, 슬래시 코드까지'],['2026-12-04','rdict','리듬 받아쓰기','듣고 음표로 적어 채점, 셋잇단까지 6레벨'],['2026-12-03','clap','박수로 리듬 치기','음표별 빠름·느림, 놓친 박 다시 듣기'],
   ['2026-12-02','learn','이론 레슨 3편','조표 읽기 · 리듬 세기 · 코드 진행 외우기']];
 // "new" = announced in the last 7 days (KST) and not opened yet on this device; opening the page clears its badge
 const newsAge=d=>Date.now()-new Date(d+'T00:00:00+09:00').getTime();
@@ -2588,7 +2604,7 @@ function welcome(){
       path('1','target','내 귀 실력부터 알아보기','12문제 3분이면 끝나요. 결과에 맞춰 무엇을 연습할지 알려 드려요.',el('a',{class:'btn primary',href:'#test'},'청음 테스트 시작')),
       path('2','cap','이론을 처음부터 차근차근','오선과 음표부터 한 편에 5분. 읽고, 소리 듣고, 문제로 확인해요.',el('a',{class:'btn',href:'#learn-staff'},'레슨 1편 보기'),el('a',{class:'btn',href:'#learn'},'레슨 목록')),
       path('3','metro','연습할 때 바로 쓰는 도구','설치 없이 지금 켜서 쓰는 메트로놈과 악기 튜너예요.',el('a',{class:'btn',href:'#metronome'},'메트로놈'),el('a',{class:'btn',href:'#tuner'},'튜너'))),
-    el('p',{class:'note wel-foot'},'회원가입 없이 쓰고, 연습 기록은 이 기기에만 저장돼요. 한 문제라도 풀면 여기에 오늘의 연습 기록이 보여요.'));
+    el('p',{class:'note wel-foot'},'회원가입 없이 쓰고, 연습 기록은 이 기기에만 저장돼요. 다른 기기에서 쓰던 기록이 있다면 ',el('a',{href:'#ear-stats',onclick:()=>{try{sessionStorage.setItem('mc_goto','backup')}catch(e){}}},'기록 파일 가져오기'),'.'));
   return box}
 function dashboard(){
   const a=actLog(),today=dayKey(),n=dayTotal(a,today),goal=LS.get('mc_goal',20),streak=streakDays(a);
@@ -2621,7 +2637,8 @@ function dashboard(){
   const alt=el('div',{class:'row rec-alt'});
   recs.slice(1).filter(r=>!(last&&r.id===last.id)).slice(0,2).forEach(r=>alt.append(el('a',{class:'btn',href:'#'+r.id,title:r.why},r.title)));
   rec.append(alt);box.append(rec);
-  box.append(el('div',{class:'dash-goal'},el('span',{},'하루 목표'),seg([[10,'10'],[20,'20'],[40,'40'],[60,'60']],goal,v=>{LS.set('mc_goal',v);box.replaceWith(dashboard())}),el('span',{class:'note'},'문제')));
+  box.append(el('div',{class:'dash-goal'},el('span',{},'하루 목표'),seg([[10,'10'],[20,'20'],[40,'40'],[60,'60']],goal,v=>{LS.set('mc_goal',v);box.replaceWith(dashboard())}),el('span',{class:'note'},'문제'),
+    el('a',{class:'dash-bk',href:'#ear-stats',onclick:()=>{try{sessionStorage.setItem('mc_goto','backup')}catch(e){}}},'기록 백업·옮기기')));
   return box}
 
 // ---------- 4-week self-study plan (M13): 20 days × 15 min, every task links to a page, progress saved on this device ----------
