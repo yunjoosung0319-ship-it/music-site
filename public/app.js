@@ -228,6 +228,8 @@ function streakDays(a){let n=0;const d=new Date();if(!dayTotal(a,dayKey(d)))d.se
 
 // ---------- shared end-of-set card (level practices): score + stars, message, wrong ones to hear again, next step ----------
 // o={c,n,stars,msg,log?,miss?:[{t,ev?,clicks?}],missNote?,primary?:[label,fn],again:[label,fn],share,here}
+function nextRec(here){if(typeof recommend!=='function')return null;try{const r=recommend().find(x=>x.id!==curView&&x.id!==here);
+  return r?el('a',{class:'rc-next',href:'#'+r.id},el('span',{class:'rc-k'},'다음 추천'),el('b',{},r.title),el('span',{class:'rc-why'},r.why),el('i',{'aria-hidden':'true'},'→')):null}catch(e){return null}}
 function resultCard(o){const pct=Math.round(o.c/Math.max(1,o.n)*100),s=o.stars||0;
   const head=el('div',{class:'result-big',tabindex:'-1'},el('b',{},pct+'%'),el('span',{class:'lv-s big','aria-label':`별 ${s}개`},'★'.repeat(s)+'☆'.repeat(3-s)),el('span',{class:'rc-cn'},`${o.n}문제 중 ${o.c}개`));
   const box=el('div',{class:'rc'},head,el('p',{class:'rc-msg'},o.msg));
@@ -238,8 +240,7 @@ function resultCard(o){const pct=Math.round(o.c/Math.max(1,o.n)*100),s=o.stars||
       el('div',{class:'rc-chips'},...miss.map(m=>m.ev?el('button',{class:'rc-chip',type:'button','aria-label':m.t+' 다시 듣기',onclick:()=>playEvents(m.ev,m.clicks)},el('span',{'aria-hidden':'true'},'▶'),' '+m.t):el('span',{class:'rc-chip'},m.t))),
       o.missNote?el('p',{class:'note'},o.missNote):null))}
   box.append(el('div',{class:'row rc-act'},o.primary?el('button',{class:'btn primary',onclick:o.primary[1]},o.primary[0]):null,el('button',{class:o.primary?'btn':'btn primary',onclick:o.again[1]},o.again[0]),...(o.more||[]).map(([t,f])=>el('button',{class:'btn',onclick:f},t)),o.share||null));
-  if(typeof recommend==='function'){try{const r=recommend().find(x=>x.id!==curView&&x.id!==o.here);
-    if(r)box.append(el('a',{class:'rc-next',href:'#'+r.id},el('span',{class:'rc-k'},'다음 추천'),el('b',{},r.title),el('span',{class:'rc-why'},r.why),el('i',{'aria-hidden':'true'},'→')));fixLinks(box)}catch(e){}}
+  const nx=nextRec(o.here);if(nx){box.append(nx);fixLinks(box)}
   setTimeout(()=>{if(head.isConnected)head.focus({preventScroll:true})},0);
   return box}
 
@@ -583,7 +584,7 @@ function renderQ(){
   $('next').onclick=()=>{if(finished){resetSess();render();newQ();return}if(Q&&!answered){replay()}else{newQ()}};
   const canCmp=!!(Q&&answered&&Q.mine!=null&&Q.alt);$('cmp').hidden=$('mine').hidden=!canCmp;$('cmp').textContent=t('cmp');$('mine').textContent=t('mine');
   $('cmp').onclick=playCmp;$('mine').onclick=playMine;
-  if(finished){$('next').textContent=t('again');$('each').hidden=true}
+  if(finished){$('next').textContent=t('again');$('next').hidden=true;$('each').hidden=true}else $('next').hidden=false;
   $('melcmp').hidden=!(answered&&Q&&cfg.mode==='mel');if(answered&&Q&&cfg.mode==='mel')melCompare();
   if(answered&&Q&&cfg.mode==='prg'&&Q.ev){prgSteps()}else{$('prgsteps').hidden=true;drawKbd(answered&&Q?Q.notes:[])}
   $('score').innerHTML=`<span>${t('cnt')} <b>${sess.n}${cfg.len?' / '+cfg.len:''}</b></span><span>${t('acc')} <b>${sess.n?Math.round(sess.c/sess.n*100):0}%</b></span><span>${t('streak')} <b>${streak}</b></span>`;}
@@ -642,10 +643,10 @@ function playCmp(){const m=mineEv();if(!m)return;const off=evEnd(Q.ev)+.9;playEv
 function answer(id,btn){if(!Q||answered)return;
   if(Q.multi){const ok=id===Q.ans[Q.pos];Q.res[Q.pos]={g:id,ok};rec(Q.kp+Q.ans[Q.pos],ok);Q.pos++;
     tally(Q.kp+Q.ans[Q.pos-1],ok);
-    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);if(!all&&(cfg.mode==='prg'||cfg.mode==='mel'))Q.mine=Q.res.map(r=>r.g);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
+    if(Q.pos>=Q.ans.length){answered=true;const all=Q.res.every(r=>r.ok);if(!all)(sess.wq||(sess.wq=[])).push({t:Q.ans.map(Q.lab).join(' – '),ev:Q.ev});if(!all&&(cfg.mode==='prg'||cfg.mode==='mel'))Q.mine=Q.res.map(r=>r.g);sess.n++;if(all){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
       $('fb').textContent=all?t('good'):t('bad')+' '+Q.ans.map(Q.lab).join(' – ');$('fb').className='feedback '+(all?'good':'bad');}
     renderQ();return;}
-  answered=true;const ok=id===Q.ans;if(!ok)Q.mine=id;rec(Q.key,ok);tally(Q.key,ok);sess.n++;if(ok){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
+  answered=true;const ok=id===Q.ans;if(!ok){Q.mine=id;const cw=Q.choices.find(x=>x.id===Q.ans);(sess.wq||(sess.wq=[])).push({t:cw?cw.ko:labelFor(Q.key),ev:Q.ev})}rec(Q.key,ok);tally(Q.key,ok);sess.n++;if(ok){sess.c++;streak++}else streak=0;if(cfg.len&&sess.n>=cfg.len)finished=true;
   renderQ();document.querySelectorAll('.ans').forEach(b=>{if(b.dataset.id===Q.ans)b.classList.add('good');else if(b.dataset.id===id)b.classList.add('bad')});
   const c=Q.choices.find(x=>x.id===Q.ans);$('fb').textContent=ok?t('good'):`${t('bad')} ${lang==='ko'?c.ko:c.en}`;$('fb').className='feedback '+(ok?'good':'bad');
   if(ok&&cfg.auto&&!finished){const q0=Q;setTimeout(()=>{if(Q===q0&&view==='drill'&&document.body.contains(main.firstChild))newQ()},1100)}}
@@ -663,10 +664,17 @@ function drawKbd(hl,bass){const svg=$('kbd');const lo=hl.some(m=>m<48)?36:48,hi=
   svg.innerHTML=s;svg.setAttribute('aria-label',hl.length?t('tones')+': '+hl.map(m=>NAMES[m%12]+(Math.floor(m/12)-1)).join(' '):'');}
 
 function renderResult(){const keys=Object.keys(sess.items).sort((a,b)=>(sess.items[b].w/sess.items[b].n)-(sess.items[a].w/sess.items[a].n));
-  let h=`<div class="q" style="font-family:var(--f-display);font-weight:700;font-size:1.15rem">${t('done')} · ${t('total')} ${sess.n?Math.round(sess.c/sess.n*100):0}%</div>`;
-  h+=`<div style="overflow-x:auto"><table><thead><tr><th>${t('item')}</th><th>${t('heard')}</th><th>${t('wrong')}</th><th>${t('acc')}</th><th></th></tr></thead><tbody>`;
+  const pct=sess.n?Math.round(sess.c/sess.n*100):0,stars=pct>=100?3:pct>=90?2:pct>=80?1:0,nm=CN_EAR[cfg.mode]||'청음';
+  let h=`<summary>${t('item')}별 정답률</summary><div style="overflow-x:auto"><table><thead><tr><th>${t('item')}</th><th>${t('heard')}</th><th>${t('wrong')}</th><th>${t('acc')}</th><th><span class="sr">막대</span></th></tr></thead><tbody>`;
   keys.forEach(k=>{const it=sess.items[k];const p=Math.round((it.n-it.w)/it.n*100);h+=`<tr><td>${labelFor(k)}</td><td>${it.n}</td><td>${it.w}</td><td>${p}%</td><td><div class="bar"><i class="${p<60?'low':''}" style="width:${p}%"></i></div></td></tr>`});
-  $('result').innerHTML=h+'</tbody></table></div>';}
+  const log=el('details',{class:'rc-log',open:keys.length<=8?'':null,html:h+'</tbody></table></div>'});
+  const msg=stars===3?'전부 맞혔어요! 문제 수를 늘리거나 항목을 더 넣어 보세요.':stars?'잘했어요. 아래 틀린 소리를 한 번씩 다시 들어 보세요.':'괜찮아요. 틀린 소리를 다시 듣고, 헷갈리는 항목만 골라 한 번 더 해 보세요.';
+  const again=()=>{resetSess();render();newQ()};
+  const res=$('result');res.innerHTML='';
+  res.append(resultCard({c:sess.c,n:sess.n,stars,here:curView,msg:t('done')+' · '+msg,log:keys.length?log:null,miss:sess.wq||[],
+    missNote:'▶를 누르면 그 문제를 다시 들려줘요.',again:[t('again'),again],
+    share:shareBtn(`${nm} 청음 ${sess.n}문제 ${pct}% ${'★'.repeat(stars)}${'☆'.repeat(3-stars)} 너는 몇 개?`,null,nm+' 청음 · 윤주성 음악교실')}));}
+const CN_EAR={int:'음정',chd:'화음',inv:'전위',scl:'음계',prg:'코드 진행',mel:'멜로디'};
 function labelFor(key){const [k,id]=key.split(':');
   if(k==='int'){const i=INTERVALS.find(x=>x.id===id);return (lang==='ko'?'음정 · ':'Interval · ')+(lang==='ko'?i.ko:i.en)}
   if(k==='chd'){const c=CHORDS.find(x=>x.id===id);return (lang==='ko'?'코드 · ':'Chord · ')+(lang==='ko'?c.ko:c.en)}
@@ -1110,7 +1118,7 @@ view('daily','오늘의 청음 5문제',main=>{
       el('button',{class:'play sm','aria-label':`${i+1}번 다시 듣기`,html:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',onclick:()=>playEvents(q.ev)}),
       el('span',{class:'tr'},(q.tr==='int'?'음정':'화음')+' · '+CTRACKS[q.tr].levels[q.lv].t),
       el('span',{class:'an'},(ok?'✓ ':'✗ 정답 ')+nm(q.tr,q.id)[0])))});
-    box.append(el('h2',{class:'h3'},'문제 다시 듣기'),ol);fixLinks(box)}
+    box.append(el('h2',{class:'h3'},'문제 다시 듣기'),ol);const nx=nextRec('daily');if(nx)box.append(nx);fixLinks(box)}
   function recent(){const days=[];const d=new Date(today+'T12:00:00');d.setDate(d.getDate()-6);
     for(let i=0;i<7;i++){const k=dayKey(d),h=st.hist[k];days.push(el('div',{class:'dd'+(k===today?' now':''),title:k},el('span',{class:'dd-s'},h?`${h.s}/${DLEN}`:'–'),el('span',{class:'dd-d'},`${d.getMonth()+1}/${d.getDate()}`)));d.setDate(d.getDate()+1)}
     return el('div',{class:'daily-week','aria-label':'최근 7일 기록'},...days)}
@@ -1168,7 +1176,7 @@ view('review','틀린 문제 복습',main=>{
     if(!S||S.end){
       if(S&&S.end){const c=S.res.filter(Boolean).length;
         box.append(el('div',{class:'result-big test-res'},el('b',{},`${c} / ${S.res.length}`),el('span',{class:'grade'},S.grad?`${S.grad}개 졸업`:'복습 끝')),
-          el('p',{class:'test-sum'},S.grad?`두 번 연속 맞힌 ${S.grad}개는 목록에서 뺐어요.`:'한 번 맞힌 소리는 다음 복습에서 한 번 더 맞히면 졸업해요.'))}
+          el('p',{class:'test-sum'},S.grad?`두 번 연속 맞힌 ${S.grad}개는 목록에서 뺐어요.`:'한 번 맞힌 소리는 다음 복습에서 한 번 더 맞히면 졸업해요.'));const nx=nextRec('review');if(nx){box.append(nx);fixLinks(box)}}
       if(!w.length){box.append(el('p',{class:'lead'},S?'틀린 문제를 모두 졸업했어요!':'아직 모아 둔 틀린 문제가 없어요.'),
           el('p',{class:'note'},'단계별 코스, 청음 실력 테스트, 오늘의 청음 5문제에서 틀린 음정·화음이 자동으로 여기 모여요.'),
           el('div',{class:'row'},el('a',{class:'btn primary',href:'#daily'},'오늘의 청음 5문제'),el('a',{class:'btn',href:'#course'},'단계별 코스')));fixLinks(box);return}
