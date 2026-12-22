@@ -1,0 +1,1042 @@
+{
+ "updated": "2026-12-23",
+ "note": "무료 사용은 저작권 양도가 아니에요.",
+ "assets": [
+  {
+   "id": "progression-ii-V-I-C-pop-100bpm",
+   "kind": "midi",
+   "group": "ii–V–I (C)",
+   "chords": "| Dm7 | G7 | Cmaj7 | Cmaj7 |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "ii–V–I (C) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-ii-V-I-C-pop-100bpm.mid",
+   "size": 4288,
+   "sha256": "4f108e5031332bad5ace329dac6452ce0ff422b23624e86f89c3a6e5827f8dd4",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-ii-V-I-C-swing-120bpm",
+   "kind": "midi",
+   "group": "ii–V–I (C)",
+   "chords": "| Dm7 | G7 | Cmaj7 | Cmaj7 |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "ii–V–I (C) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-ii-V-I-C-swing-120bpm.mid",
+   "size": 2968,
+   "sha256": "636e084d68c04008f5c1a428792be2ae217ba0c9d8aaf43ffd0187b60700c6df",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-ii-V-I-C-bossa-130bpm",
+   "kind": "midi",
+   "group": "ii–V–I (C)",
+   "chords": "| Dm7 | G7 | Cmaj7 | Cmaj7 |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "ii–V–I (C) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-ii-V-I-C-bossa-130bpm.mid",
+   "size": 3440,
+   "sha256": "1da67953a9aed223ef0cb129036e274c2176b71ebaacd3e6783c18771344548e",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-ii-V-I-C-funk-96bpm",
+   "kind": "midi",
+   "group": "ii–V–I (C)",
+   "chords": "| Dm7 | G7 | Cmaj7 | Cmaj7 |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "ii–V–I (C) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-ii-V-I-C-funk-96bpm.mid",
+   "size": 5360,
+   "sha256": "531a62b965c9b584f3218cedeb2de83a0284545c7089c80a5e1f30af416e2318",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-V-vi-IV-G-pop-100bpm",
+   "kind": "midi",
+   "group": "I–V–vi–IV (G)",
+   "chords": "| G | D | Em | C |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "I–V–vi–IV (G) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-V-vi-IV-G-pop-100bpm.mid",
+   "size": 3896,
+   "sha256": "90f5ee76ed7e498ee5236e810c8aaf2a4b98537228d823276bac06c2dd6e6703",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-V-vi-IV-G-swing-120bpm",
+   "kind": "midi",
+   "group": "I–V–vi–IV (G)",
+   "chords": "| G | D | Em | C |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "I–V–vi–IV (G) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-V-vi-IV-G-swing-120bpm.mid",
+   "size": 2968,
+   "sha256": "252fbf7d13960dd43aea8032957179bea258eb82300b812706ad233b275added",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-V-vi-IV-G-bossa-130bpm",
+   "kind": "midi",
+   "group": "I–V–vi–IV (G)",
+   "chords": "| G | D | Em | C |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "I–V–vi–IV (G) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-V-vi-IV-G-bossa-130bpm.mid",
+   "size": 3440,
+   "sha256": "4cc6ead7422a81586ac6e858b1ddb06b2a80c2dacf4a35918b24fc7e0f26e5e3",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-V-vi-IV-G-funk-96bpm",
+   "kind": "midi",
+   "group": "I–V–vi–IV (G)",
+   "chords": "| G | D | Em | C |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "I–V–vi–IV (G) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-V-vi-IV-G-funk-96bpm.mid",
+   "size": 5360,
+   "sha256": "d7636f6f1a57625cac3d10d850e3ef45a12ad35cce66cf9834b8decd5667afd7",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-blues12-F-pop-100bpm",
+   "kind": "midi",
+   "group": "12마디 블루스 (F)",
+   "chords": "| F7 | B♭7 | F7 | F7 | | B♭7 | B♭7 | F7 | D7 | | Gm7 | C7 | F7 D7 | Gm7 C7 |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 49,
+   "title": "12마디 블루스 (F) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-blues12-F-pop-100bpm.mid",
+   "size": 12328,
+   "sha256": "a97421fc48a5797fcbac0088910bec0a8bdd21de4d7abf1fcd4637e017b585eb",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-blues12-F-swing-120bpm",
+   "kind": "midi",
+   "group": "12마디 블루스 (F)",
+   "chords": "| F7 | B♭7 | F7 | F7 | | B♭7 | B♭7 | F7 | D7 | | Gm7 | C7 | F7 D7 | Gm7 C7 |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 49,
+   "title": "12마디 블루스 (F) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-blues12-F-swing-120bpm.mid",
+   "size": 8588,
+   "sha256": "ab06b360aa88188de9ed6889ebc1c532c3d6cceb34bbd909c752981181d5a43a",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-blues12-F-bossa-130bpm",
+   "kind": "midi",
+   "group": "12마디 블루스 (F)",
+   "chords": "| F7 | B♭7 | F7 | F7 | | B♭7 | B♭7 | F7 | D7 | | Gm7 | C7 | F7 D7 | Gm7 C7 |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 49,
+   "title": "12마디 블루스 (F) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-blues12-F-bossa-130bpm.mid",
+   "size": 10200,
+   "sha256": "5c0b733fd2ec033c26c7ed6e50f1b481196a9191b93c9fd90e3e043098d60e94",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-blues12-F-funk-96bpm",
+   "kind": "midi",
+   "group": "12마디 블루스 (F)",
+   "chords": "| F7 | B♭7 | F7 | F7 | | B♭7 | B♭7 | F7 | D7 | | Gm7 | C7 | F7 D7 | Gm7 C7 |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 49,
+   "title": "12마디 블루스 (F) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-blues12-F-funk-96bpm.mid",
+   "size": 15896,
+   "sha256": "eb7abd19658e2d4b621e4747e7317dfff3f910625406fb399e0e98162ab8cd3c",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-minor-ii-V-i-Am-pop-100bpm",
+   "kind": "midi",
+   "group": "마이너 ii–V–i (Am)",
+   "chords": "| Bm7♭5 | E7(♭9) | Am7 | Am7 |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "마이너 ii–V–i (Am) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-minor-ii-V-i-Am-pop-100bpm.mid",
+   "size": 4288,
+   "sha256": "353929d3c98a50678bce956df6903584d0d3dd732036c7a9f43356b3b8160af1",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-minor-ii-V-i-Am-swing-120bpm",
+   "kind": "midi",
+   "group": "마이너 ii–V–i (Am)",
+   "chords": "| Bm7♭5 | E7(♭9) | Am7 | Am7 |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "마이너 ii–V–i (Am) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-minor-ii-V-i-Am-swing-120bpm.mid",
+   "size": 3032,
+   "sha256": "90f10ca0b8ea343b2767d4f76dc9c593bfd5979352301fa04574d95842fee60c",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-minor-ii-V-i-Am-bossa-130bpm",
+   "kind": "midi",
+   "group": "마이너 ii–V–i (Am)",
+   "chords": "| Bm7♭5 | E7(♭9) | Am7 | Am7 |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "마이너 ii–V–i (Am) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-minor-ii-V-i-Am-bossa-130bpm.mid",
+   "size": 3504,
+   "sha256": "3d70e583c15605131a2f54e86363b2039b218a359b9716178021423a57923b23",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-minor-ii-V-i-Am-funk-96bpm",
+   "kind": "midi",
+   "group": "마이너 ii–V–i (Am)",
+   "chords": "| Bm7♭5 | E7(♭9) | Am7 | Am7 |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "마이너 ii–V–i (Am) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-minor-ii-V-i-Am-funk-96bpm.mid",
+   "size": 5520,
+   "sha256": "3565a1b07ca1d4cb90afe50ac4a249a7ff4620351d923004af2d39d8983e89f1",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-vi-IV-V-C-pop-100bpm",
+   "kind": "midi",
+   "group": "I–vi–IV–V (C)",
+   "chords": "| C | Am | F | G |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "I–vi–IV–V (C) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-vi-IV-V-C-pop-100bpm.mid",
+   "size": 3896,
+   "sha256": "9dc8f2f6b5bfb7cf39a4a213ce33c6c8deeff868b1004166f9de7c64b9f707be",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-vi-IV-V-C-swing-120bpm",
+   "kind": "midi",
+   "group": "I–vi–IV–V (C)",
+   "chords": "| C | Am | F | G |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "I–vi–IV–V (C) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-vi-IV-V-C-swing-120bpm.mid",
+   "size": 2968,
+   "sha256": "7bf30e712b330d1c96e170a25184b17374dba53a718f46a131c6f0c33c602f00",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-vi-IV-V-C-bossa-130bpm",
+   "kind": "midi",
+   "group": "I–vi–IV–V (C)",
+   "chords": "| C | Am | F | G |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "I–vi–IV–V (C) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-vi-IV-V-C-bossa-130bpm.mid",
+   "size": 3440,
+   "sha256": "76ae34eeeedd7ce9254c2ac2b3afa1b4eb54b7572334de0ea5d037cae05a002f",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-I-vi-IV-V-C-funk-96bpm",
+   "kind": "midi",
+   "group": "I–vi–IV–V (C)",
+   "chords": "| C | Am | F | G |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "I–vi–IV–V (C) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-I-vi-IV-V-C-funk-96bpm.mid",
+   "size": 5360,
+   "sha256": "17234fc1e968d089048c1148e6d7f89e6de4e7db93467572c091645521742630",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVI-bIII-bVII-Am-pop-100bpm",
+   "kind": "midi",
+   "group": "단조 i–♭VI–♭III–♭VII (Am)",
+   "chords": "| Am | F | C | G |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "단조 i–♭VI–♭III–♭VII (Am) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVI-bIII-bVII-Am-pop-100bpm.mid",
+   "size": 3896,
+   "sha256": "8b23a2abd1bc12dcb5aea323c6d745a53dd033cb5be67a16e180dc72f0036c29",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVI-bIII-bVII-Am-swing-120bpm",
+   "kind": "midi",
+   "group": "단조 i–♭VI–♭III–♭VII (Am)",
+   "chords": "| Am | F | C | G |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "단조 i–♭VI–♭III–♭VII (Am) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVI-bIII-bVII-Am-swing-120bpm.mid",
+   "size": 2968,
+   "sha256": "66b3e8acfd5c79265a46cf4694e4ddbd68f748f0cfdf60f3c012a4a3255c936f",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVI-bIII-bVII-Am-bossa-130bpm",
+   "kind": "midi",
+   "group": "단조 i–♭VI–♭III–♭VII (Am)",
+   "chords": "| Am | F | C | G |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "단조 i–♭VI–♭III–♭VII (Am) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVI-bIII-bVII-Am-bossa-130bpm.mid",
+   "size": 3440,
+   "sha256": "95b28ad37c08403598502f71f2bfa234c29a1e215f4420d1d248032aff60e10f",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVI-bIII-bVII-Am-funk-96bpm",
+   "kind": "midi",
+   "group": "단조 i–♭VI–♭III–♭VII (Am)",
+   "chords": "| Am | F | C | G |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "단조 i–♭VI–♭III–♭VII (Am) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVI-bIII-bVII-Am-funk-96bpm.mid",
+   "size": 5360,
+   "sha256": "f9387a61e445d29250e953f3689675eb8171253728baa1fa3bfdba7ea2030bed",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVII-bVI-V-Am-pop-100bpm",
+   "kind": "midi",
+   "group": "단조 내려가기 i–♭VII–♭VI–V (Am)",
+   "chords": "| Am | G | F | E7 |",
+   "style": "pop",
+   "styleName": "팝 8비트",
+   "bpm": 100,
+   "bars": 17,
+   "title": "단조 내려가기 i–♭VII–♭VI–V (Am) · 팝 8비트 100BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVII-bVI-V-Am-pop-100bpm.mid",
+   "size": 3992,
+   "sha256": "62a9595f8237bf313b75b65b4847268ca389c2244d0ce1a27179d281164b6dfd",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVII-bVI-V-Am-swing-120bpm",
+   "kind": "midi",
+   "group": "단조 내려가기 i–♭VII–♭VI–V (Am)",
+   "chords": "| Am | G | F | E7 |",
+   "style": "swing",
+   "styleName": "스윙",
+   "bpm": 120,
+   "bars": 17,
+   "title": "단조 내려가기 i–♭VII–♭VI–V (Am) · 스윙 120BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVII-bVI-V-Am-swing-120bpm.mid",
+   "size": 2968,
+   "sha256": "c870f4d80af4fe8ae89919be0caa02d96b7d92918367c91eadf92531c2d46241",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVII-bVI-V-Am-bossa-130bpm",
+   "kind": "midi",
+   "group": "단조 내려가기 i–♭VII–♭VI–V (Am)",
+   "chords": "| Am | G | F | E7 |",
+   "style": "bossa",
+   "styleName": "보사노바",
+   "bpm": 130,
+   "bars": 17,
+   "title": "단조 내려가기 i–♭VII–♭VI–V (Am) · 보사노바 130BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVII-bVI-V-Am-bossa-130bpm.mid",
+   "size": 3440,
+   "sha256": "53851d131bd4efc0d74f60c08d1519f868443fa77fecc12484901882d450b65c",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  },
+  {
+   "id": "progression-i-bVII-bVI-V-Am-funk-96bpm",
+   "kind": "midi",
+   "group": "단조 내려가기 i–♭VII–♭VI–V (Am)",
+   "chords": "| Am | G | F | E7 |",
+   "style": "funk",
+   "styleName": "펑크(Funk) 16비트",
+   "bpm": 96,
+   "bars": 17,
+   "title": "단조 내려가기 i–♭VII–♭VI–V (Am) · 펑크(Funk) 16비트 96BPM",
+   "author": "윤주성 음악교실(사이트 코드로 생성)",
+   "rights": {
+    "composition": "흔히 쓰는 코드 진행(특정 곡이 아님)",
+    "arrangement": "사이트 반주 규칙으로 자동 편곡(자체 제작)",
+    "recording": "없음(MIDI 연주 정보만, 소리 파일 아님)"
+   },
+   "license": "미정(운영자 확인 대기, APPROVALS A9) · 개인 연습·수업·자기 곡 작업에 무료로 사용 가능",
+   "commercial": "자기 곡 작업에 사용 가능 · 파일 자체 판매 불가",
+   "modify": "가능",
+   "redistribute": "파일 그대로 다시 배포하는 것은 운영자 확인 전 보류",
+   "tool": {
+    "name": "반주 만들기 규칙(backing.js·library.js)",
+    "version": "090607762d11"
+   },
+   "reviewer": null,
+   "format": "Standard MIDI File 1형식 · 480 PPQ · 3트랙(코드·베이스·드럼 10번 채널)",
+   "file": "progression-i-bVII-bVI-V-Am-funk-96bpm.mid",
+   "size": 5360,
+   "sha256": "0033e2bcba2d2f83a63785a673b56b05bf71f6c8b7ad32fe98981c4e7d7265a0",
+   "updated": "2026-12-23",
+   "tests": [
+    "MIDI 헤더·트랙 길이·이벤트 구조 검사",
+    "노트 켜짐/꺼짐 짝 검사",
+    "지금 코드로 다시 만든 파일과 바이트 일치",
+    "마디 수 = 진행×4 + 끝 코드 1"
+   ]
+  }
+ ]
+}
